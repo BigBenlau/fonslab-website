@@ -1,0 +1,13 @@
+/node_modules/
+/.next/
+/out/
+/outputs/
+/public/archive/*
+!/public/archive/catalog.json
+/.sites-runtime/
+/.wrangler/
+next-env.d.ts
+*.tsbuildinfo
+__pycache__/
+.env*
+.DS_Store

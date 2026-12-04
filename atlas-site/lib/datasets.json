@@ -1,0 +1,66 @@
+[
+  {
+    "network": "ethereum", "id": "blocks", "title": "Blocks", "priority": "首批",
+    "unit": "每個已最終確認的主網執行層區塊一筆，供其他三張表對齊高度、時間與交易順序。",
+    "fields": "number、hash、parentHash、timestamp、transactions（按原順序的交易雜湊）、gasLimit、gasUsed、stateRoot、transactionsRoot、receiptsRoot、miner。依分叉保留 baseFeePerGas、withdrawalsRoot、blobGasUsed 等原生欄位。",
+    "key": "hash 識別區塊。用 number 排序，以 parentHash 銜接前一個區塊。",
+    "storage": "按區塊時間的 UTC 日期切檔。清單記錄首末高度（含兩端），以及已核對的 finalized 高度與雜湊。",
+    "check": "核對 chain ID 1、首末高度、連續父雜湊與 finalized 錨點。逐塊核對有序交易清單，保留零交易區塊。"
+  },
+  {
+    "network": "ethereum", "id": "transactions", "title": "Transactions", "priority": "首批",
+    "unit": "每筆被納入區塊的交易一列，適合研究資金轉移、合約呼叫與用戶支付的費用上限。",
+    "fields": "hash、blockNumber、blockHash、transactionIndex、from、to、nonce、value（wei）、input、gas、type 與簽章。依交易類型保留 gasPrice、maxFeePerGas、maxPriorityFeePerGas、accessList、blobVersionedHashes、authorizationList 等。",
+    "key": "hash 識別交易。blockHash + transactionIndex 定位區塊中的交易位置。",
+    "storage": "繼承所屬區塊的 UTC 日期與高度區間。保留原生整數或十六進位數量。",
+    "check": "按 transactionIndex 與區塊交易雜湊逐一比對。保留建立合約時的空 to，以及交易類型特有的欄位。"
+  },
+  {
+    "network": "ethereum", "id": "receipts", "title": "Transaction Receipts", "priority": "延伸資料",
+    "unit": "每筆已納入交易的一次執行結果。可結合交易表分析執行成敗與實際 gas 用量。",
+    "fields": "transactionHash、blockHash、blockNumber、transactionIndex、gasUsed、cumulativeGasUsed、contractAddress、logsBloom、logs[]。按年代保留 status 或歷史狀態根 root，以及適用的 effectiveGasPrice、blobGasUsed、blobGasPrice。",
+    "key": "blockHash + transactionIndex。以 transactionHash 連回交易。",
+    "storage": "跟隨同批區塊及交易的 UTC 日期與高度區間。",
+    "check": "每筆交易對應一份收據。每塊最後一份收據的 cumulativeGasUsed 應與區塊 gasUsed 相符。Byzantium 前保留 root，之後依 status 判定結果。"
+  },
+  {
+    "network": "ethereum", "id": "logs", "title": "Event Logs", "priority": "延伸資料",
+    "unit": "將收據 logs[] 逐項攤平，每個事件一列，方便按合約或 topic 篩選並自行解碼。",
+    "fields": "blockNumber、blockHash、transactionHash、transactionIndex、logIndex、address、topics[]、data。保留 topics 的原順序和未解碼的 data。",
+    "key": "blockHash + logIndex。transactionHash 對應收據；logIndex 是區塊內的索引。",
+    "storage": "沿用收據所屬區塊的 UTC 日期與高度區間。每份清單標示由收據攤平。",
+    "check": "逐筆比對收據事件的地址、topics、data 及順序。各收據的事件筆數之和應等於分區日誌筆數。"
+  },
+  {
+    "network": "hypercore", "id": "markets", "title": "Market Reference", "priority": "首批",
+    "unit": "每個觀測時點、每個現貨或永續市場一筆，讓不同時期的成交能連回正確的資產與精度。",
+    "fields": "保留原生 coin／市場名稱、可取得的市場或資產索引、基礎與計價資產參照、數量精度。整理欄位包括市場類型、交易所命名空間及觀測時間。生效時間只在來源能確定時填入。",
+    "key": "命名空間 + 市場類型 + 原生市場識別 + 觀測時間。保留符號改名及市場下架前的版本。",
+    "storage": "依 UTC 觀測日保留完整對照快照，變更時增補版本，涵蓋的市場列在檔案說明。",
+    "check": "同一快照內識別值須唯一。將成交的原生 coin 對應到當時的市場版本，核對現貨與永續的命名空間。"
+  },
+  {
+    "network": "hypercore", "id": "trades", "title": "Trades", "priority": "首批",
+    "unit": "每次市場撮合一列。用這份資料計算成交量、成交價與自行聚合的 K 線。",
+    "fields": "保留 node_trades 的 coin、side、time、px、sz、hash、side_info。保留買賣雙方的原生順序與來源提供的 user、oid 等欄位。",
+    "key": "保留原始分片與行位置；有原生成交識別值時一併保留。同一 hash 或同一時間可以出現多筆撮合。",
+    "storage": "建議依 UTC 事件小時及市場切檔，保留來源時間字串、時區約定和原始順序。",
+    "check": "依來源分片對筆數與順序，核對數量及價格精度。每次撮合計量一次，保存同時同價的獨立紀錄。"
+  },
+  {
+    "network": "hypercore", "id": "fills", "title": "Account Fills", "priority": "第二批",
+    "unit": "每個帳戶在一次撮合中的執行一筆，適合研究成交方向、訂單、費用與已實現損益。",
+    "fields": "保留 [user, fill] 原生結構，包括 coin、px、sz、side、time（Unix 毫秒）、oid、tid、hash、crossed、fee、feeToken、closedPnl，按來源保留其他可選欄位。",
+    "key": "保留原始分片與行位置。user、oid、tid 用於關聯；同一撮合可能含多筆帳戶回報。",
+    "storage": "依 UTC 事件小時及市場切檔，保存價格、數量及費用的精確字串。",
+    "check": "核對原分片筆數、時間與費用幣別。帳戶費用按 feeToken 分開統計，市場成交量使用逐筆撮合表。"
+  },
+  {
+    "network": "hypercore", "id": "l2-snapshots", "title": "L2 Order Book Snapshots", "priority": "依留存情況",
+    "unit": "每個市場在一個觀測時點的雙邊價位深度，用於研究當時的買賣價差、流動性與可見深度。",
+    "fields": "coin、觀測時間、levels（買盤與賣盤）。每層保留 px、sz 及來源有提供時的 n（訂單數）。清單另列每側目標深度、取樣方式與實際缺口。",
+    "key": "市場 + 來源快照位置；保留同一時間的原始快照順序。",
+    "storage": "依 UTC 小時及市場切檔。區分留存快照和重建快照，記錄固定取樣間隔或事件驅動規則。",
+    "check": "買盤按價格降序、賣盤升序，核對每側實際層數與取樣間隔。重建需有相容的起始盤及連續有序變更，斷檔應標示缺口。"
+  }
+]

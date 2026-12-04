@@ -1,3 +1,15 @@
+## Atlas Finance AI
+
+From a server checkout tracking the Atlas branch, publish the data website with
+
+```sh
+git pull --ff-only && npm --prefix atlas-site run deploy
+```
+
+The static web root defaults to `/srv/atlas/current`. Historical data lives in `/srv/atlas-store`. Server prerequisites, Nginx settings and the dataset dictionary are in the [Atlas project guide](atlas-site/README.md).
+
+## FonsLab website
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
