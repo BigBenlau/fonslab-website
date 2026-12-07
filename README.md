@@ -1,6 +1,6 @@
 ## Atlas Finance AI
 
-From a server checkout tracking the Atlas branch, publish the data website with
+From a server checkout tracking `origin/main`, publish the data website with
 
 ```sh
 git pull --ff-only && npm --prefix atlas-site run deploy

@@ -4,13 +4,18 @@
 
 ## 從 Git 部署
 
-在已追蹤 Atlas 分支的伺服器 Git checkout 根目錄執行下列指令。此專案位於 `atlas-site/`。指令會依 lockfile 安裝依賴、建置網站，成功後切換靜態網站根目錄。
+開發與部署統一使用 `main`。首次在伺服器取得程式碼時執行以下指令。
+
+```sh
+git clone --branch main https://github.com/BigBenlau/fonslab-website.git atlas
+cd atlas
+```
+
+在追蹤 `origin/main` 的倉庫根目錄執行下列指令。此專案位於 `atlas-site/`。指令會依 lockfile 安裝依賴、建置網站，成功後切換靜態網站根目錄。
 
 ```sh
 git pull --ff-only && npm --prefix atlas-site run deploy
 ```
-
-如果自己的 Git 倉庫直接以 Atlas 的 `package.json` 為根目錄，部署指令是 `git pull --ff-only && npm run deploy`。首次將原始碼上傳到你們的遠端分支後，可用 `git clone --branch <Atlas 分支> <你們的 Git URL>` 取得這個 checkout。
 
 伺服器使用 Node.js 22.13 以上、npm、Python 3.9 以上與 Unix 檔案系統。部署帳戶需要能寫入 `/srv/atlas` 與 `/srv/atlas-store`。首次設定時，將既有 Nginx 虛擬主機的網站根目錄指向 `/srv/atlas/current`。下面的設定可納入該站的 `server` 區塊，再測試及重載設定。
 
