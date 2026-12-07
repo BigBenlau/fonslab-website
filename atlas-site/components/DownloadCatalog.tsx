@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Download, FolderOpen } from "lucide-react";
+import { archiveBaseUrl, catalogUrl } from "@/lib/archive";
 import datasets from "@/lib/datasets.json";
 
 const networks: Record<string, string> = { ethereum: "Ethereum Mainnet", hypercore: "Hyperliquid HyperCore" };
@@ -35,7 +36,7 @@ function displayTime(value: string) {
 
 function Package({ r }: { r: Release }) {
   const dataset = datasets.find((d) => d.network === r.network && d.id === r.dataset)!;
-  const base = "/archive/" + r.path + "/";
+  const base = archiveBaseUrl + r.path + "/";
   const downloadName = r.fileName ?? r.path.replaceAll("/", "-") + ".ndjson.gz";
   return (
     <article className="package">
@@ -80,7 +81,7 @@ export function DownloadCatalog() {
     const controller = new AbortController();
     async function read() {
       try {
-        const response = await fetch("/archive/catalog.json", { cache: "no-store", signal: controller.signal });
+        const response = await fetch(catalogUrl, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("catalog");
         const catalog = await response.json();
         if (catalog?.formatVersion !== 1 || !Array.isArray(catalog.releases) || !catalog.releases.every(validRelease)) throw new Error("format");

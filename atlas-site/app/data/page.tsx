@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DownloadCatalog } from "@/components/DownloadCatalog";
+import { catalogUrl } from "@/lib/archive";
 
 export const metadata: Metadata = { title: "歷史資料下載" };
 
@@ -15,7 +16,7 @@ export default function Data() {
       <Suspense fallback={<p className="catalog-state">正在讀取下載目錄…</p>}>
         <DownloadCatalog />
       </Suspense>
-      <noscript><p>可直接開啟<a className="text-link" href="/archive/catalog.json">靜態檔案目錄</a>查看檔案網址。</p></noscript>
+      <noscript><p>可直接開啟<a className="text-link" href={catalogUrl}>靜態檔案目錄</a>查看檔案網址。</p></noscript>
     </main>
   );
 }

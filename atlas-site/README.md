@@ -1,6 +1,25 @@
 # Atlas Finance AI 歷史資料下載站
 
-這個網站包括項目介紹、八項資料集的字典和下載目錄。Ethereum 主網資料與 Hyperliquid HyperCore 資料由團隊現有節點在站外匯出。網站從同源的 /archive/catalog.json 讀取已核對的檔案清單。正式檔案與 Git 原始碼分開保存。
+這個網站包括項目介紹、八項資料集的字典和下載目錄。Ethereum 主網資料與 Hyperliquid HyperCore 資料由團隊現有節點在站外匯出。正式檔案與 Git 原始碼分開保存。
+
+## Vercel
+
+在 Vercel 匯入 `BigBenlau/fonslab-website`，將 **Root Directory** 設為 **`atlas-site`**，Production Branch 選 `main`。倉庫根目錄的 Next.js 應用是 FonsLab。既有 Vercel 專案可在 Settings → Build and Deployment 修改 Root Directory，儲存後重新部署。
+
+[vercel.json](vercel.json) 指定 Next.js、`npm ci` 和 `npm run build`。Output Directory 沿用框架預設。首次部署可直接使用內建的空目錄，下載頁會顯示「首批檔案整理中」。
+
+| 網址 | 內容 | 編輯位置 |
+| --- | --- | --- |
+| `/`、`/#about` | Atlas Finance AI 定位、研究方向與團隊 | [app/page.tsx](app/page.tsx) |
+| `/#catalog` | Ethereum Mainnet、Hyperliquid HyperCore 資料範圍 | [app/page.tsx](app/page.tsx)、[lib/datasets.json](lib/datasets.json) |
+| `/docs/` | 八項資料集的欄位、切檔規則、校驗方式和下載入口 | [app/docs/page.tsx](app/docs/page.tsx)、[lib/datasets.json](lib/datasets.json) |
+| `/data/` | 下載篩選、發佈清單及壓縮檔連結 | [app/data/page.tsx](app/data/page.tsx)、[components/DownloadCatalog.tsx](components/DownloadCatalog.tsx) |
+
+### 連接自建資料儲存空間
+
+預設讀取同站 `/archive/catalog.json`。Vercel 初次部署使用 [public/archive/catalog.json](public/archive/catalog.json)。要讀取自建儲存空間，在 Vercel 的 Environment Variables 設定 `NEXT_PUBLIC_ARCHIVE_BASE_URL` 為公開的 HTTPS 目錄網址，例如 `https://data.example.org/archive/`，然後重新部署。該網址會出現在瀏覽器中，僅填公開路徑。這個目錄應直接包含 `catalog.json` 及各資料集目錄，對應發佈工具的 `published/`。
+
+外部儲存端需透過 CORS 允許網站讀取 `catalog.json`。建議清單使用 `Cache-Control: no-cache`，壓縮檔使用 `Content-Type: application/gzip` 和 `Content-Disposition: attachment`。瀏覽器會從同一資料目錄直接取得清單、`manifest.json` 與壓縮檔。設定好網址後，新資料發佈只需更新儲存端的資料與清單。
 
 ## 預覽網站內容
 
@@ -19,7 +38,7 @@ npm ci
 npm run dev
 ```
 
-開啟 [首頁](http://localhost:3000/)、[下載目錄](http://localhost:3000/data/) 或 [資料字典](http://localhost:3000/docs/)。首頁與公司介紹位於 `app/page.tsx`，八項資料集共用 `lib/datasets.json`。預覽使用 `public/archive/catalog.json`，伺服器部署則讀取正式儲存區的發佈清單。
+開啟 [首頁](http://localhost:3000/)、[下載目錄](http://localhost:3000/data/) 或 [資料字典](http://localhost:3000/docs/)。
 
 ## 透過 HTTP 部署至自建伺服器
 

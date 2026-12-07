@@ -1,6 +1,14 @@
 ## Atlas Finance AI
 
-The Atlas Next.js app lives in [atlas-site/](atlas-site/). To preview the company website, download catalog and data dictionary, start here with Node.js 22.13 or later.
+### Deploy Atlas on Vercel
+
+Import `BigBenlau/fonslab-website` and select **`atlas-site`** as the Vercel project's **Root Directory**. The repository root contains the FonsLab app. Use `main` for production and leave Output Directory on automatic. [vercel.json](atlas-site/vercel.json) selects Next.js, `npm ci` and `npm run build`.
+
+The homepage, data dictionary and download catalog work with the included empty catalog. For an external data archive, see [Vercel setup and page locations](atlas-site/README.md#vercel).
+
+### Local preview
+
+Use Node.js 22.13 or later.
 
 ```sh
 cd atlas-site
@@ -8,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Edit [atlas-site/app/page.tsx](atlas-site/app/page.tsx) to update the homepage. For a Vercel preview, select `atlas-site` as the project root.
+Open [http://localhost:3000](http://localhost:3000). Edit [atlas-site/app/page.tsx](atlas-site/app/page.tsx) to update the homepage.
 
 ### Self-hosted HTTP
 
