@@ -40,32 +40,32 @@
     "en": "On-chain data for financial research"
   },
   "siteTitle": {
-    "zh": "Atlas Finance AI｜金融研究與鏈上原始資料",
-    "en": "Atlas Finance AI | On-chain data for financial research"
+    "zh": "Atlas Finance AI｜面向金融研究的資料基礎設施",
+    "en": "Atlas Finance AI | Financial Data Infrastructure for Research"
   },
   "description": {
-    "zh": "探索 Atlas Finance AI 的 Ethereum 主網歷史資料和 Hyperliquid HyperCore L4 訂單簿重建檔案。",
-    "en": "Explore Ethereum mainnet history and Hyperliquid HyperCore files for L4 order book reconstruction from Atlas Finance AI."
+    "zh": "Atlas Finance AI 為金融機構與研究團隊整理 Ethereum 主網和 Hyperliquid HyperCore 歷史原始資料。查閱資料規格、發佈狀態與校驗方式。",
+    "en": "Explore how Atlas Finance AI prepares historical Ethereum Mainnet and Hyperliquid HyperCore records for financial research. Check formats, availability and checksums."
   },
   "intro": {
-    "zh": "金融資料基礎設施",
-    "en": "Financial data infrastructure"
+    "zh": "鏈上原始資料",
+    "en": "Raw on-chain data"
   },
   "headline": {
-    "zh": "金融研究的",
-    "en": "On-chain data"
+    "zh": "面向金融研究的",
+    "en": "Financial Data Infrastructure"
   },
   "accent": {
-    "zh": "鏈上原始資料",
-    "en": "for research"
+    "zh": "資料基礎設施",
+    "en": "for Research"
   },
   "lead": {
-    "zh": "Atlas Finance AI 為機構與研究團隊整理 Ethereum 主網的區塊、交易和收據，以及重建 Hyperliquid HyperCore L4 逐筆訂單簿所需的歷史資料。",
-    "en": "Atlas Finance AI prepares Ethereum mainnet blocks, transactions and receipts for institutional researchers, alongside the historical data needed to reconstruct the Hyperliquid HyperCore L4 order book."
+    "zh": "Atlas Finance AI 致力於為金融機構與研究團隊建設鏈上資料基礎設施。現階段專注於 Ethereum 主網及 Hyperliquid HyperCore 的歷史原始資料整理與交付。",
+    "en": "Atlas Finance AI develops on-chain data infrastructure for financial institutions and research teams. Our initial focus is historical raw data from Ethereum Mainnet and Hyperliquid HyperCore."
   },
   "browse": {
     "zh": "查看下載目錄",
-    "en": "Browse downloads"
+    "en": "Browse Downloads"
   },
   "meet": {
     "zh": "認識 Atlas",
@@ -74,22 +74,6 @@
   "atrium": {
     "zh": "日光穿過玻璃中庭，映出層疊的建築線條",
     "en": "Sunlight through a glass atrium reveals layers of architectural detail"
-  },
-  "coverage": {
-    "zh": "網路覆蓋",
-    "en": "Networks"
-  },
-  "formats": {
-    "zh": "檔案格式",
-    "en": "File formats"
-  },
-  "access": {
-    "zh": "存取方式",
-    "en": "Access"
-  },
-  "partitions": {
-    "zh": "按資料集分開下載",
-    "en": "Individual datasets"
   },
   "catalogLabel": {
     "zh": "歷史資料",
@@ -100,24 +84,24 @@
     "en": "Dataset catalog"
   },
   "select": {
-    "zh": "每個資料集單獨打包為 ZIP。按 UTC 日期下載 Ethereum 資料，或按 UTC 小時選取 HyperCore 資料。選擇下方資料集可查看欄位及下載入口。",
-    "en": "Each dataset has its own ZIP archive. Choose a UTC day for Ethereum or a UTC hour for HyperCore. Select a dataset below to see its fields and download options."
+    "zh": "點選資料集名稱查看欄位規格。檔案上架後，可按資料集分開下載。每個 ZIP 內含一份 JSONL 資料檔或原生 .rmp 快照。",
+    "en": "Select a dataset to see its fields. Once published, each dataset can be downloaded separately as a ZIP containing a JSONL file or a native .rmp snapshot."
   },
   "ethLabel": {
     "zh": "執行層資料",
     "en": "Execution layer"
   },
   "ethText": {
-    "zh": "用 Blocks 查區塊時間，從 Transactions 查交易雙方與金額，再用 Transaction Receipts 核對執行結果與事件。三份檔案涵蓋相同的 UTC 日期和區塊高度範圍。",
-    "en": "Find block times in Blocks and counterparties and amounts in Transactions. Use Transaction Receipts to check outcomes and events. All three files cover the same UTC day and block range."
+    "zh": "區塊保留交易雜湊的順序。透過交易紀錄與收據，可核對交易雙方、金額、執行結果和 logs[] 中的事件。",
+    "en": "Blocks preserve transaction hashes in order. Transactions identify the parties and amounts. Receipts record execution results and events in logs[]."
   },
   "hlLabel": {
     "zh": "L4 逐筆訂單簿",
     "en": "L4 order book"
   },
   "hlText": {
-    "zh": "從 ABCI State 取得起始掛單，以 Raw Book Diffs 重播逐筆變動，用 Order Status 補充訂單屬性，再用 Node Fills by Block 核對各帳戶成交。",
-    "en": "Start from ABCI State, replay changes with Raw Book Diffs, enrich orders with Order Status and check account executions against Node Fills by Block."
+    "zh": "以 ABCI State 為起點，重播 Raw Book Diffs，以 Order Status 補充訂單屬性，並用 Node Fills by Block 核對帳戶成交。",
+    "en": "Start from ABCI State, replay Raw Book Diffs, add order attributes from Order Status and check account fills against Node Fills by Block."
   },
   "facade": {
     "zh": "層層相疊的玻璃與石材建築立面",
@@ -128,24 +112,20 @@
     "en": "Trace research back to its sources"
   },
   "mission": {
-    "zh": "Atlas Finance AI 為金融機構、研究人員與 AI Agent 整理金融資料。我們從自建節點匯出歷史紀錄，保留區塊雜湊、事件順序和原始欄位。研究者可依發佈清單追溯來源，用校驗碼確認檔案完整性。",
-    "en": "Atlas Finance AI prepares financial data for institutions, researchers and AI agents. We export historical records from our own nodes, preserving block hashes, event order and native fields. Manifests trace each file to its source, and checksums verify file integrity."
+    "zh": "Atlas Finance AI 將分散在節點紀錄中的歷史資料整理為可獨立核對的檔案，讓不同研究者能以相同的時段和區塊範圍重現研究。",
+    "en": "Atlas Finance AI organizes historical node records into verifiable files so researchers can repeat a study using the same time window and block range."
   },
   "research": {
-    "zh": "研究方向",
-    "en": "Research directions"
-  },
-  "researchText": {
-    "zh": "我們計劃結合傳統金融資料、鏈上活動與機構內部研究，分析 DeFi 協議的資金流向。團隊也在研究如何讓 AI 助手依權限查詢資料，並保留每次查詢的來源與紀錄。",
-    "en": "We plan to combine traditional financial data, on-chain activity and institutional research to study capital flows across DeFi protocols. We also study how AI assistants can respect access permissions and log the sources used for each query."
+    "zh": "研究用途",
+    "en": "Research Applications"
   },
   "team": {
-    "zh": "項目研究團隊",
-    "en": "Research team"
+    "zh": "研究團隊",
+    "en": "Research Team"
   },
   "teamText": {
-    "zh": "澳門大學周笑波教授擔任項目負責人，王也教授擔任共同負責人。團隊的研究背景涵蓋分散式系統、金融科技、區塊鏈與資訊安全。",
-    "en": "Professor Xiaobo Zhou leads the project with co-lead Professor Ye Wang at the University of Macau. The team studies distributed systems, financial technology, blockchain and information security."
+    "zh": "項目由澳門大學周笑波特聘教授與王也助理教授共同帶領。團隊的研究背景涵蓋分散式系統、區塊鏈與金融科技。",
+    "en": "Prof. Xiaobo Zhou and Dr. Ye Wang of the University of Macau lead the project. Their research spans distributed systems, blockchain and financial technology."
   },
   "handbook": {
     "zh": "研究指南",
@@ -336,7 +316,7 @@
     "en": "First release in preparation"
   },
   "emptyBody": {
-    "zh": "首批 Ethereum 資料包括 Blocks、Transactions 和 Transaction Receipts。HyperCore 提供 ABCI State、Raw Book Diffs、Order Status 和 Node Fills by Block。檔案核對完成後會列出下載連結和校驗碼。",
+    "zh": "首批 Ethereum 資料包括 Blocks、Transactions 和 Transaction Receipts。HyperCore 首批資料包括 ABCI State、Raw Book Diffs、Order Status 和 Node Fills by Block。檔案核對完成後會列出下載連結和校驗碼。",
     "en": "The first release covers Ethereum Blocks, Transactions and Transaction Receipts, plus HyperCore ABCI State, Raw Book Diffs, Order Status and Node Fills by Block. Download links and checksums will appear after verification."
   },
   "adjust": {
@@ -598,5 +578,217 @@
   "guideExample": {
     "zh": "例如，將上方清單另存為 catalog.json。在已安裝 jq 的 macOS 或 Linux 終端執行以下指令，可列出涵蓋完整的 Ethereum 收據 ZIP。每行依序為 UTC 起點、相對路徑和 SHA-256。若尚無符合的檔案，結果為空。",
     "en": "Save the catalog above as catalog.json. On macOS or Linux with jq installed, run this command to list complete Ethereum receipts ZIP files. Each line shows the UTC start, relative path and SHA-256. No output means there are no matching files."
+  },
+  "infra": {
+    "zh": "資料基礎設施",
+    "en": "Data infrastructure"
+  },
+  "collectionTitle": {
+    "zh": "原始資料採集",
+    "en": "Data Collection"
+  },
+  "collectionText": {
+    "zh": "我們從自建節點匯出區塊、交易與訂單事件，保留原始紀錄的識別欄位。",
+    "en": "We collect blocks, transactions and order events from our own nodes and keep the original record identifiers."
+  },
+  "organisationTitle": {
+    "zh": "資料整理",
+    "en": "Data Organization"
+  },
+  "organisationText": {
+    "zh": "依資料集和 UTC 時段分檔，保留原始欄位、時間精度和事件順序。",
+    "en": "We group records by dataset and UTC window, preserving native fields, timestamp precision and event order."
+  },
+  "integrityTitle": {
+    "zh": "資料完整性",
+    "en": "Data Integrity"
+  },
+  "integrityBody": {
+    "zh": "每份發佈清單列出來源、涵蓋範圍、已知缺口及 SHA-256 校驗碼，方便核對檔案。",
+    "en": "Each manifest lists the source, coverage, known gaps and SHA-256 checksums so researchers can verify their files."
+  },
+  "statusError": {
+    "zh": "暫時無法取得檔案發佈狀態。",
+    "en": "We couldn’t check file availability."
+  },
+  "statusNone": {
+    "zh": "此網路尚無已發佈檔案",
+    "en": "No files published for this network yet"
+  },
+  "statusCounts": {
+    "zh": "已發佈 {count} 份檔案",
+    "en": "{count} files published"
+  },
+  "statusSingle": {
+    "zh": "已發佈 1 份檔案",
+    "en": "1 file published"
+  },
+  "statusGaps": {
+    "zh": "其中 {count} 份含已知缺口",
+    "en": "{count} with known gaps"
+  },
+  "researchBlock": {
+    "zh": "區塊鏈研究",
+    "en": "Blockchain Research"
+  },
+  "researchBlockBody": {
+    "zh": "透過區塊雜湊和交易索引，研究者可以核對交易在區塊中的位置，再從收據確認執行結果。",
+    "en": "Researchers can use block hashes and transaction indices to locate transactions within a block, then check the receipts for execution outcomes."
+  },
+  "researchMarket": {
+    "zh": "市場微觀結構研究",
+    "en": "Market Microstructure"
+  },
+  "researchMarketBody": {
+    "zh": "研究者可從 HyperCore 快照及逐筆訂單變動重建 L4 訂單簿，觀察同一價位的排隊順序。",
+    "en": "Researchers can reconstruct an L4 order book from a HyperCore snapshot and individual order changes to study queue priority at a given price."
+  },
+  "researchDefi": {
+    "zh": "去中心化金融研究（DeFi）",
+    "en": "DeFi Research"
+  },
+  "researchDefiBody": {
+    "zh": "研究者可依合約地址篩選 Ethereum 收據中的事件，解碼代幣轉移紀錄，追蹤 DeFi 協議的資金流向。",
+    "en": "Researchers can filter Ethereum receipt logs by contract address and decode token transfers to trace funds moving through a DeFi protocol."
+  },
+  "aboutMore": {
+    "zh": "認識研究團隊與服務對象",
+    "en": "Meet the team and see who we serve"
+  },
+  "aboutMeta": {
+    "zh": "認識 Atlas Finance AI 的研究團隊、服務對象與澳門研究背景，了解我們如何為金融研究整理可追溯的鏈上原始資料。",
+    "en": "Meet the Atlas Finance AI research team, learn about its roots in Macau and see how we prepare traceable on-chain records for institutions and researchers."
+  },
+  "ourMission": {
+    "zh": "項目使命",
+    "en": "Our Mission"
+  },
+  "missionLead": {
+    "zh": "讓金融研究人員能找到、核對並重用同一批鏈上紀錄。",
+    "en": "Help financial researchers find, verify and reuse the same on-chain records."
+  },
+  "missionProblem": {
+    "zh": "重現一項研究，往往要從分散的節點檔案找回同一批交易，對齊時間與區塊高度，還要確認中間是否缺少紀錄。",
+    "en": "Reproducing a study often means finding the same transactions across separate node files, aligning timestamps with block heights and checking for missing records."
+  },
+  "missionApproach": {
+    "zh": "Atlas Finance AI 先從 Ethereum 主網與 Hyperliquid HyperCore 的歷史原始資料著手。我們保留原始欄位與事件順序，依固定的 UTC 時段分檔，並把來源、涵蓋範圍、已知缺口和校驗碼寫入發佈清單。",
+    "en": "Atlas Finance AI focuses first on historical records from Ethereum Mainnet and Hyperliquid HyperCore. We preserve original fields and event order, group files by UTC window and document sources, coverage, known gaps and checksums in each manifest."
+  },
+  "principal": {
+    "zh": "項目負責人",
+    "en": "Principal Investigator"
+  },
+  "coPrincipal": {
+    "zh": "項目共同負責人",
+    "en": "Co-Principal Investigator"
+  },
+  "zhouName": {
+    "zh": "周笑波教授",
+    "en": "Prof. Xiaobo Zhou"
+  },
+  "zhouPosition": {
+    "zh": "澳門大學特聘教授、電腦及資訊科學系系主任",
+    "en": "Distinguished Professor and Head of the Department of Computer and Information Science, University of Macau"
+  },
+  "zhouEducation": {
+    "zh": "南京大學電腦科學博士。",
+    "en": "He holds a PhD in Computer Science from Nanjing University."
+  },
+  "zhouResearch": {
+    "zh": "周教授研究雲端運算、高效能分散式運算、記憶體與作業系統。這些領域與大規模鏈上資料的儲存、讀取效率及系統可靠性密切相關。",
+    "en": "Prof. Zhou studies cloud computing, high-performance distributed computing, memory systems and operating systems. These fields inform how large collections of on-chain records can be stored and retrieved reliably and efficiently."
+  },
+  "wangName": {
+    "zh": "王也助理教授",
+    "en": "Dr. Ye Wang"
+  },
+  "wangPosition": {
+    "zh": "澳門大學電腦及資訊科學系助理教授",
+    "en": "Assistant Professor, Department of Computer and Information Science, University of Macau"
+  },
+  "wangEducation": {
+    "zh": "蘇黎世聯邦理工學院博士、機器人系統與控制碩士，北京大學微電子學士。",
+    "en": "He earned a Doctor of Science degree and an MSc in Robotics, Systems and Control at ETH Zurich, following a BSc in Microelectronics at Peking University."
+  },
+  "wangResearch": {
+    "zh": "王博士研究區塊鏈、DeFi、分散式系統、資訊安全與隱私保護。這些研究有助於理解鏈上交易與合約事件在數位金融研究中的意義。",
+    "en": "Dr. Wang studies blockchain, DeFi, distributed systems, information security and privacy. This background helps researchers interpret transactions and contract events in digital finance."
+  },
+  "facultyLink": {
+    "zh": "澳門大學個人頁",
+    "en": "University of Macau profile"
+  },
+  "audience": {
+    "zh": "服務對象",
+    "en": "Who We Serve"
+  },
+  "institutions": {
+    "zh": "金融機構",
+    "en": "Financial Institutions"
+  },
+  "institutionsText": {
+    "zh": "將歷史市場紀錄與鏈上交易對照，核實研究所引用的時段與原始事件。",
+    "en": "Compare historical market records with on-chain transactions and check the time windows and events cited in research."
+  },
+  "universities": {
+    "zh": "高校與研究機構",
+    "en": "Universities & Research Institutions"
+  },
+  "universitiesText": {
+    "zh": "使用相同的區塊範圍與檔案校驗碼驗證實驗，讓其他研究者能重現結果。",
+    "en": "Use the same block ranges and file checksums to validate experiments and make results reproducible."
+  },
+  "quant": {
+    "zh": "量化研究團隊",
+    "en": "Quantitative Research Teams"
+  },
+  "quantText": {
+    "zh": "重建歷史訂單簿，對照掛單變化及成交紀錄，研究市場微觀結構。",
+    "en": "Reconstruct historical order books and compare changes in resting orders with fills to study market microstructure."
+  },
+  "developers": {
+    "zh": "區塊鏈開發者",
+    "en": "Blockchain Developers"
+  },
+  "developersText": {
+    "zh": "使用原始事件與欄位規格測試解析程式，核對資料匯入流程中的順序和數值精度。",
+    "en": "Test parsers against raw events and field definitions, then verify event order and numeric precision during ingestion."
+  },
+  "regional": {
+    "zh": "區域發展",
+    "en": "Regional Development"
+  },
+  "macau": {
+    "zh": "澳門",
+    "en": "Macau"
+  },
+  "macauText": {
+    "zh": "團隊成員在澳門大學從事分散式系統、區塊鏈及金融科技相關研究，為項目的資料基礎設施設計提供學術基礎。",
+    "en": "The team draws on its academic work at the University of Macau in distributed systems, blockchain and financial technology to inform the design of data infrastructure."
+  },
+  "hengqin": {
+    "zh": "橫琴",
+    "en": "Hengqin"
+  },
+  "hengqinText": {
+    "zh": "我們希望探索澳門與橫琴之間的科研交流，了解金融資料技術在跨機構研究中的應用機會。",
+    "en": "We aim to explore research exchanges between Macau and Hengqin and how financial data tools could support joint studies."
+  },
+  "bayArea": {
+    "zh": "粵港澳大灣區",
+    "en": "Greater Bay Area"
+  },
+  "bayAreaText": {
+    "zh": "我們關注區內金融機構、高校及研究團隊如何取得和核對歷史鏈上資料，希望進一步了解各方的研究需求。",
+    "en": "We seek to understand how financial institutions, universities and research teams across the region obtain and verify historical on-chain data."
+  },
+  "scopeTitle": {
+    "zh": "產品範圍",
+    "en": "Product Scope"
+  },
+  "scopeBody": {
+    "zh": "Atlas Finance AI 現階段專注於研究用途的歷史原始資料。我們不提供交易執行、資產託管、支付服務或投資建議。",
+    "en": "Atlas Finance AI focuses on historical raw data for research. We do not provide trade execution, asset custody, payment services or investment advice."
   }
 }

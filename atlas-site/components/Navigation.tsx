@@ -31,7 +31,7 @@ export function Navigation({ locale }: { locale: Locale }) {
   const alternate = basePath(english ? "zh" : "en") + pathname.slice(root.length);
   const links = [
     { href: root + "#catalog", title: t.range },
-    { href: root + "#about", title: t.about },
+    { href: root + "about/", title: t.about },
     { href: root + "docs/", title: t.docs },
     { href: root + "guide/", title: t.guide },
   ];

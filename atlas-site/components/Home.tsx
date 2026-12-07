@@ -1,26 +1,32 @@
-import { BookOpen, Database, Layers } from "lucide-react";
+import { ArrowRight, BookOpen, Database, Files, FileCheck2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import datasets from "@/lib/datasets.json";
 import { basePath, labels, type Locale } from "@/lib/i18n";
+import { HomeCatalog } from "./HomeCatalog";
 
 export function Home({ locale }: { locale: Locale }) {
   const t = labels(locale);
   const root = basePath(locale);
-  const collections = [
-    { id: "ethereum", name: "Ethereum", layer: "Mainnet", icon: Database, label: t.ethLabel, text: t.ethText },
-    { id: "hypercore", name: "Hyperliquid", layer: "HyperCore", icon: Layers, label: t.hlLabel, text: t.hlText },
+  const infrastructure = [
+    { icon: Database, title: t.collectionTitle, text: t.collectionText },
+    { icon: Files, title: t.organisationTitle, text: t.organisationText },
+    { icon: FileCheck2, title: t.integrityTitle, text: t.integrityBody },
+  ];
+  const applications = [
+    [t.researchBlock, t.researchBlockBody],
+    [t.researchMarket, t.researchMarketBody],
+    [t.researchDefi, t.researchDefiBody],
   ];
   return (
     <main id="main">
       <section className="hero wrap">
         <div className="hero-copy">
           <p className="eyebrow">{t.intro}</p>
-          <h1>{t.headline} <br /><em>{t.accent}</em></h1>
+          <h1>{t.headline}{locale === "en" && " "}<em>{t.accent}</em></h1>
           <p className="lead">{t.lead}</p>
           <div className="actions">
             <Link className="button primary" href={root + "data/"}>{t.browse}</Link>
-            <Link className="text-link" href="#about">{t.meet}</Link>
+            <Link className="text-link" href={root + "about/"}>{t.meet}</Link>
           </div>
         </div>
         <div className="hero-visual">
@@ -28,13 +34,16 @@ export function Home({ locale }: { locale: Locale }) {
             width="1250" height="1360" fetchPriority="high" />
         </div>
       </section>
-      <div className="fact-band">
-        <dl className="facts wrap">
-          <div><dt>{t.coverage}</dt><dd>Ethereum · HyperCore</dd></div>
-          <div><dt>{t.formats}</dt><dd>ZIP · JSONL / .rmp</dd></div>
-          <div><dt>{t.access}</dt><dd>{t.partitions}</dd></div>
-        </dl>
-      </div>
+      <section className="fact-band" aria-label={t.infra}>
+        <div className="wrap infra-grid">
+          {infrastructure.map(({ icon: Icon, title, text }) => (
+            <div key={title}>
+              <h2><Icon size={21} strokeWidth={1.5} aria-hidden="true" />{title}</h2>
+              <p>{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="section wrap" id="catalog">
         <div className="section-intro">
           <div>
@@ -43,18 +52,13 @@ export function Home({ locale }: { locale: Locale }) {
           </div>
           <p>{t.select}</p>
         </div>
-        <div className="collection-grid">
-          {collections.map(({ id, name, layer, icon: Icon, label, text }) => (
-            <article key={id} className="collection">
-              <div className="collection-label"><Icon size={22} strokeWidth={1.5} /><span>{label}</span></div>
-              <h3>{name} <i>{layer}</i></h3>
-              <p>{text}</p>
-              <ul className="dataset-links">
-                {datasets.filter((item) => item.network === id).map((item) => (
-                  <li key={item.id}><Link lang="en" href={root + "docs/#" + id + "-" + item.id}>{item.title}</Link></li>
-                ))}
-              </ul>
-            </article>
+        <HomeCatalog locale={locale} />
+      </section>
+      <section className="wrap editorial-section" id="research">
+        <h2>{t.research}</h2>
+        <div className="editorial-columns">
+          {applications.map(([title, text]) => (
+            <div key={title}><h3>{title}</h3><p>{text}</p></div>
           ))}
         </div>
       </section>
@@ -67,10 +71,8 @@ export function Home({ locale }: { locale: Locale }) {
             <p className="eyebrow">{t.about}</p>
             <h2>{t.aboutTitle}</h2>
             <p>{t.mission}</p>
-            <h3>{t.research}</h3>
-            <p>{t.researchText}</p>
-            <h3>{t.team}</h3>
             <p>{t.teamText}</p>
+            <Link className="button secondary" href={root + "about/"}>{t.aboutMore}<ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
       </section>
