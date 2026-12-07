@@ -90,37 +90,41 @@ git pull --ff-only && npm --prefix atlas-site run deploy
 
 | 順序 | 資料集 | 建議起步範圍與核對 |
 | --- | --- | --- |
-| 首批 | Ethereum Blocks、Transactions | 取同一個 UTC 日、同一段 finalized 高度。每個區塊一列，每筆上鏈交易一列，核對區塊內交易順序、雜湊及總筆數。 |
-| 延伸 | Ethereum Transaction Receipts、Event Logs | 依相同 UTC 與高度範圍另外發佈。收據用於實際用量與執行結果，事件用於按合約地址和 topics 篩選。 |
+| 首批 | Ethereum Blocks、Transactions、Transaction Receipts | 取同一個 UTC 日、同一段 finalized 高度。每個區塊一列，每筆交易對應一份收據。核對交易順序、雜湊、收據及總筆數。 |
+| 延伸 | Ethereum Event Logs | 原始事件保存在收據的 logs[]。需要按地址或 topics 篩選時，可另外展開成每個事件一列。 |
 | 起點 | ABCI State | 核對主網高度及來源 SHA-256，用相容版本的 hl-node 從 .rmp 匯出 L4 掛單。 |
 | 重播 | Raw Book Diffs | 按區塊與原始事件順序套用新增、改量和移除，保留同價位排隊順序。 |
 | 配對 | Order Status | 依區塊、市場及 oid 對照掛單屬性、狀態與取消原因。 |
-| 驗證 | Trades | 以買賣雙方的 oid、價格與成交量核對撮合，避免對同一成交重複扣量。 |
+| 驗證 | Node Fills by Block | 用市場、帳戶及 oid 對應訂單，按區塊、市場和 tid 核對同一撮合的雙方回報。 |
 
 ### HyperCore L4 重建
 
 從 [Hyperliquid 節點](https://github.com/hyperliquid-dex/node) 匯出的 `periodic_abci_states/{date}/{height}.rmp` 選擇起始高度 H。使用與狀態相容的節點工具，執行 `hl-node --chain Mainnet compute-l4-snapshots state.rmp book.json`。保留各市場的個別掛單和同價位優先順序。從 H + 1 開始處理三份事件資料，各自依 block_number 和 events 的原序讀取。事件欄位見 [節點資料格式](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/nodes/l1-data-schemas)。
 
-Raw Book Diffs 的 new.sz 是新增量，update 先核對 origSz 再設為 newSz，remove 移除對應訂單。用 Order Status 核對狀態和訂單屬性，保留同區塊的多次變動。Trades 只作成交核對。遇到缺塊、未知訂單、數量或順序不符時停止，從已驗證的快照重新開始。將結果與下一份狀態匯出的 L4 逐單核對。網站提供重建輸入，重播和狀態核對由資料使用者或站外流程執行。
+Raw Book Diffs 的 new.sz 是新增量，update 先核對 origSz 再設為 newSz，remove 移除對應訂單。用 Order Status 核對狀態和訂單屬性，保留同區塊的多次變動。Node Fills by Block 用於核對帳戶成交，避免再次扣減掛單量。遇到缺塊、未知訂單、數量或順序不符時停止，從已驗證的快照重新開始。將結果與下一份狀態匯出的 L4 逐單核對。網站提供重建輸入，重播和狀態核對由資料使用者或站外流程執行。
 
-### Ethereum 的兩個核心檔案
+[官方節點](https://github.com/hyperliquid-dex/node#flags)的 `--write-fills --batch-by-block` 將帳戶成交按區塊輸出。[官方歷史資料](https://hyperliquid.gitbook.io/hyperliquid-docs/historical-data)稱此資料集為 `node_fills_by_block`。本網站識別碼使用 `node-fills-by-block`。每行保留 local_time、block_time、block_number 與 events，每筆事件為 [user, fill]。依 block_time 切分 UTC 日期。即使 tid 相同也保留雙方原始回報，市場成交量按撮合計一次。records 為區塊行數。
+
+### Ethereum 的三個核心檔案
 
 | 英文資料包 | 一筆代表 | 核心內容 |
 | --- | --- | --- |
 | Blocks | 一個已最終確認的主網執行層區塊 | number、hash、parentHash、timestamp（Unix 秒）、gasLimit、gasUsed、各項根與有序的交易雜湊清單。空區塊的 transactions 為空陣列。 |
 | Transactions | 一筆被納入該高度範圍的交易 | hash、blockHash、blockNumber、transactionIndex、from、to、value（wei）、nonce、input、gas、type、簽章與該類型適用的費率等欄位。 |
+| Transaction Receipts | 一筆交易的執行結果 | transactionHash、blockHash、transactionIndex、gasUsed、status 或 root、logs[]。 |
 
-每個 UTC 日分兩個 gzip 壓縮的 NDJSON 檔，便於分別下載或逐行讀取。時間採半開區間 [startUtc, endUtc)，首末高度都包含在內。用交易的 blockHash 連回區塊 hash，將 transactionIndex 轉成整數後，區塊有序清單中該位置的雜湊應等於交易 hash。完整區間的交易檔筆數應等於所有區塊交易數之和。交易沿用所屬區塊的時間，保留以 wei 表示的整數精度與建立合約時的空 to。需要執行狀態或實際 gas 用量時再加收據。參考 [Ethereum 區塊](https://ethereum.org/developers/docs/blocks/) 與 [執行層資料規格](https://github.com/ethereum/execution-apis/tree/main/src/schemas)。
+每個 UTC 日分三個 gzip 壓縮的 NDJSON 檔，便於分別下載或逐行讀取。時間採半開區間 [startUtc, endUtc)，首末高度都包含在內。用交易的 blockHash 連回區塊 hash，將 transactionIndex 轉成整數後，區塊有序清單中該位置的雜湊應等於交易 hash。完整區間的交易檔筆數應等於所有區塊交易數之和。交易沿用所屬區塊的時間，保留以 wei 表示的整數精度與建立合約時的空 to。用 transactionHash 連回收據，核對執行狀態和實際 gas 用量。參考 [Ethereum 區塊](https://ethereum.org/developers/docs/blocks/) 與 [執行層資料規格](https://github.com/ethereum/execution-apis/tree/main/src/schemas)。
 
-下列是英文下載檔名的格式示例。兩個 Ethereum 檔名中的數字是相同的首末高度；HyperCore 事件使用市場和 UTC 起訖，狀態檔使用高度。r1 是該分區的修訂號。
+下列是英文下載檔名的格式示例。三個 Ethereum 檔名中的數字是相同的首末高度；HyperCore 事件使用市場和 UTC 起訖，狀態檔使用高度。r1 是該分區的修訂號。
 
 ```text
 ethereum-mainnet-blocks-22000000-22000099-r1.ndjson.gz
 ethereum-mainnet-transactions-22000000-22000099-r1.ndjson.gz
+ethereum-mainnet-receipts-22000000-22000099-r1.ndjson.gz
 hypercore-abci-state-mainnet-10000-r1.rmp
 hypercore-raw-book-diffs-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz
 hypercore-order-statuses-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz
-hypercore-trades-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz
+hypercore-node-fills-by-block-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz
 ```
 
 ## 匯出後的整理與發佈
@@ -157,7 +161,7 @@ python3 scripts/archive.py publish batch.json export.ndjson.gz --store /srv/atla
 
 - Ethereum 的 scope 使用 mainnet，另附 chain 物件，含 chainId（1）、firstBlock、lastBlock、finalizedHeight 及 finalizedHash（0x 加 64 個十六進位字元）。區塊雜湊及完整性取自本次站外核對。
 - Ethereum 區塊與收據採 native，交易採 native 或 extracted，事件日誌採 extracted。
-- HyperCore 事件使用 kind=native，dataset 可為 raw-book-diffs、order-statuses 或 trades。舊版逐筆 trades 可省略 blockRange。舊市場、帳戶回報與 L2 版本仍保留原檔，兩個語言的目錄都只展示目前資料集。
+- HyperCore 事件使用 kind=native，dataset 可為 raw-book-diffs、order-statuses 或 node-fills-by-block，均須提供 blockRange。舊市場、逐筆成交、帳戶回報與 L2 版本仍保留原檔，兩個語言的目錄都只展示目前資料集。
 - 以以上範例建立 state.json 時，移除 blockRange，設 dataset=abci-state、kind=snapshot、scope=mainnet、snapshotHeight=10000、expectedRecords=1、coverage=complete、gaps=[]。填入快照的 UTC 時段、實際節點版本 schemaVersion、來源及 expectedSha256（64 位小寫十六進位）。同一時段可發佈多個高度。快照路徑按高度識別，對應的時間區間只供日期搜尋。
 - 若來源在區間內遺失資料，coverage 設為 partial，gaps 依序填入一或多個帶 startUtc、endUtc、reason 的物件。僅在已獨立確認整個時段確實無事件時，才能將零筆事件檔列為 complete。
 - 事件分區由 network、dataset、scope 和起訖時間識別。相同範圍的修正提高 revision。同一事件資料集及 scope 的不同區間不可重疊。相同修訂與內容可安全重試。舊版持續可透過原路徑下載。

@@ -14,14 +14,21 @@ from scripts import archive
 def descriptor(**updates):
     # Synthetic partition, used only inside the test's temporary directory.
     meta = {
-        "network": "hypercore", "dataset": "trades", "scope": "perp-btc",
+        "network": "hypercore", "dataset": "node-fills-by-block", "scope": "perp-btc",
         "startUtc": "2025-01-01T00:00:00Z", "endUtc": "2025-01-01T01:00:00Z",
         "revision": 1, "schemaVersion": "test-v1", "source": "synthetic fixture",
         "timeConvention": "UTC", "kind": "native", "coverage": "complete", "gaps": [],
         "expectedRecords": 1,
     }
     meta.update(updates)
+    if meta["dataset"] == "node-fills-by-block":
+        meta.setdefault("blockRange", {"firstBlock": 101, "lastBlock": 101})
     return meta
+
+
+def fill_batch(events, height=101):
+    return {"block_number": height, "block_time": "2025-01-01T00:00:00.100",
+            "local_time": "2025-01-01T00:00:00.120", "events": events}
 
 
 class ArchiveTests(unittest.TestCase):
@@ -31,7 +38,9 @@ class ArchiveTests(unittest.TestCase):
         self.root = Path(temp.name)
         self.store = self.root / "store"
         self.file = self.root / "batch.gz"
-        self.file.write_bytes(gzip.compress(b'{"coin":"BTC","px":"42.1000","sz":"1.2"}\n', mtime=0))
+        fill = {"coin": "BTC", "px": "42.1000", "sz": "1.2", "time": 1735689600100, "tid": 7}
+        self.events = [["buyer", dict(fill, side="B", oid=1)], ["seller", dict(fill, side="A", oid=2)]]
+        self.file.write_bytes(gzip.compress((json.dumps(fill_batch(self.events)) + "\n").encode(), mtime=0))
 
     def catalog(self):
         return archive.read_catalog(self.store / "published")["releases"]
@@ -39,7 +48,7 @@ class ArchiveTests(unittest.TestCase):
     def test_bytes_immutable_versions_and_retries(self):
         info = archive.publish(self.store, self.file, descriptor())
         folder = self.store / "published" / info["path"]
-        self.assertEqual(info["fileName"], "hypercore-trades-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz")
+        self.assertEqual(info["fileName"], "hypercore-node-fills-by-block-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz")
         self.assertEqual((folder / info["fileName"]).read_bytes(), self.file.read_bytes())
         self.assertTrue((folder / "data.ndjson.gz").samefile(folder / info["fileName"]))
         self.assertEqual(info["sha256"], hashlib.sha256(self.file.read_bytes()).hexdigest())
@@ -91,7 +100,9 @@ class ArchiveTests(unittest.TestCase):
 
     def test_empty_partition_and_native_pair(self):
         self.file.write_bytes(gzip.compress(b""))
-        info = archive.publish(self.store, self.file, descriptor(expectedRecords=0))
+        chain = {"chainId": 1, "firstBlock": 10, "lastBlock": 10, "finalizedHeight": 12, "finalizedHash": "0x" + "1"*64}
+        info = archive.publish(self.store, self.file, descriptor(network="ethereum", dataset="logs", kind="extracted",
+                                                                 scope="mainnet", chain=chain, expectedRecords=0))
         self.assertEqual(info["records"], 0)
         self.file.write_bytes(gzip.compress(b'["0xtest",{"coin":"BTC","fee":"0.01"}]\n'))
         self.assertEqual(archive.inspect_file(self.file, descriptor(dataset="fills"))["records"], 1)
@@ -125,11 +136,11 @@ class ArchiveTests(unittest.TestCase):
                                "raw_book_diff": {"new": {"sz": "1.10"}}},
             "order-statuses": {"time": "t", "user": "u", "status": "open",
                                "order": {"coin": "BTC", "oid": 1, "side": "B", "limitPx": "42"}},
-            "trades": {"coin": "BTC", "px": "42", "sz": "0.10", "time": "t", "side_info": []},
+            "node-fills-by-block": self.events[0],
         }
         for dataset, event in samples.items():
             meta = descriptor(dataset=dataset, blockRange={"firstBlock": 101, "lastBlock": 102}, expectedRecords=2)
-            rows = [{"block_number": 101, "events": [event]}, {"block_number": 102, "events": []}]
+            rows = [fill_batch([event]), fill_batch([], 102)]
             self.file.write_bytes(gzip.compress(b"".join((json.dumps(r) + "\n").encode() for r in rows)))
             info = archive.publish(self.store, self.file, meta)
             self.assertEqual(info["blockRange"], meta["blockRange"])
@@ -142,7 +153,21 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(row=row), self.assertRaises(ValueError):
                 archive.inspect_file(self.file, meta)
 
+    def test_fills_count_blocks_and_preserve_both_sides(self):
+        info = archive.publish(self.store, self.file, descriptor())
+        self.assertEqual(info["records"], 1)
+        data = self.store / "published" / info["path"] / info["fileName"]
+        self.assertEqual(json.loads(gzip.decompress(data.read_bytes()))["events"], self.events)
+        for events in ([{"coin": "BTC", "side_info": []}], [["buyer", {}]], [self.events[0][1]]):
+            self.file.write_bytes(gzip.compress(json.dumps(fill_batch(events)).encode()))
+            with self.subTest(events=events), self.assertRaises(ValueError):
+                archive.inspect_file(self.file, descriptor())
+        with self.assertRaises(ValueError):
+            archive.validate(descriptor(blockRange=None))
+
     def test_retired_series_are_readable_but_not_published(self):
+        with self.assertRaisesRegex(ValueError, "停止發佈"):
+            archive.publish(self.store, self.file, descriptor(dataset="trades"))
         meta = descriptor(dataset="markets", kind="reference")
         self.assertEqual(archive.inspect_file(self.file, meta)["records"], 1)
         with self.assertRaisesRegex(ValueError, "停止發佈"):

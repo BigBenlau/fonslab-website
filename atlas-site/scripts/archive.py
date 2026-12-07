@@ -18,12 +18,13 @@ from pathlib import Path
 
 DATASETS = json.loads((Path(__file__).resolve().parents[1] / "lib/datasets.json").read_text(encoding="utf-8"))
 SERIES = {(d["network"], d["id"]) for d in DATASETS}
-RETIRED = {("hypercore", name) for name in ("markets", "fills", "l2-snapshots")}
+RETIRED = {("hypercore", name) for name in ("markets", "fills", "l2-snapshots", "trades")}
+BLOCK_STREAMS = {"raw-book-diffs", "order-statuses", "node-fills-by-block"}
 KINDS = {
     "blocks": {"native"}, "transactions": {"native", "extracted"}, "receipts": {"native"},
     "logs": {"extracted"}, "markets": {"reference"}, "trades": {"native"},
     "fills": {"native"}, "l2-snapshots": {"snapshot", "reconstructed"},
-    "abci-state": {"snapshot"}, "raw-book-diffs": {"native"}, "order-statuses": {"native"},
+    "abci-state": {"snapshot"}, **{name: {"native"} for name in BLOCK_STREAMS},
 }
 HASH = re.compile(r"[0-9a-f]{64}")
 UTC = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
@@ -87,8 +88,8 @@ def validate(meta):
         require("expectedSha256" in meta, "請提供原始 .rmp 的 expectedSha256")
     else:
         require("snapshotHeight" not in meta, "snapshotHeight 僅用於 ABCI State")
-    if meta["dataset"] in {"raw-book-diffs", "order-statuses"} or "blockRange" in meta:
-        require(meta["dataset"] in {"raw-book-diffs", "order-statuses", "trades"}, "blockRange 僅用於 HyperCore 事件")
+    if meta["dataset"] in BLOCK_STREAMS or "blockRange" in meta:
+        require(meta["dataset"] in BLOCK_STREAMS or meta["dataset"] == "trades", "blockRange 僅用於 HyperCore 事件")
         bounds = meta.get("blockRange")
         require(isinstance(bounds, dict) and bounds.keys() == {"firstBlock", "lastBlock"}
                 and all(positive_integer(v) for v in bounds.values())
@@ -127,6 +128,13 @@ def check_batch(row, dataset, bounds, previous, complete):
             "block_number 超出 blockRange")
     require(block > previous and (not complete or block == previous + 1), "區塊高度倒序、重複或缺塊")
     require(isinstance(events, list), "每個區塊須保留 events 陣列")
+    if dataset == "node-fills-by-block":
+        require(nonempty(row.get("block_time")) and nonempty(row.get("local_time")), "須保留 block_time 和 local_time")
+        for event in events:
+            require(isinstance(event, list) and len(event) == 2 and nonempty(event[0])
+                    and isinstance(event[1], dict), "每筆成交回報須為 [user, fill]")
+            require({"coin", "px", "sz", "side", "time", "oid", "tid"} <= event[1].keys(), "缺少 fill 欄位")
+        return block
     for event in events:
         require(isinstance(event, dict), "事件須為物件")
         if dataset == "raw-book-diffs":

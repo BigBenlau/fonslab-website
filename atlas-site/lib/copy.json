@@ -60,8 +60,8 @@
     "en": "for research"
   },
   "lead": {
-    "zh": "Atlas Finance AI 為機構與研究團隊整理 Ethereum 主網區塊與交易，以及重建 Hyperliquid HyperCore L4 逐筆訂單簿所需的歷史資料。",
-    "en": "Atlas Finance AI prepares Ethereum mainnet blocks and transactions for institutional researchers, alongside the historical data needed to reconstruct the Hyperliquid HyperCore L4 order book."
+    "zh": "Atlas Finance AI 為機構與研究團隊整理 Ethereum 主網的區塊、交易和收據，以及重建 Hyperliquid HyperCore L4 逐筆訂單簿所需的歷史資料。",
+    "en": "Atlas Finance AI prepares Ethereum mainnet blocks, transactions and receipts for institutional researchers, alongside the historical data needed to reconstruct the Hyperliquid HyperCore L4 order book."
   },
   "browse": {
     "zh": "查看下載目錄",
@@ -108,16 +108,16 @@
     "en": "Execution layer"
   },
   "ethText": {
-    "zh": "用 Blocks 查區塊時間，再以區塊雜湊連接 Transactions，查看發送者、接收者與金額。兩份檔案涵蓋相同的 UTC 日期和區塊高度範圍。",
-    "en": "Find the block time in Blocks, then join Transactions by block hash to identify the sender, recipient and amount. Both files cover the same UTC date and block range."
+    "zh": "用 Blocks 查區塊時間，從 Transactions 查交易雙方與金額，再用 Transaction Receipts 核對執行結果與事件。三份檔案涵蓋相同的 UTC 日期和區塊高度範圍。",
+    "en": "Find block times in Blocks and counterparties and amounts in Transactions. Use Transaction Receipts to check outcomes and events. All three files cover the same UTC day and block range."
   },
   "hlLabel": {
     "zh": "L4 逐筆訂單簿",
     "en": "L4 order book"
   },
   "hlText": {
-    "zh": "從 ABCI State 取得起始掛單，用 Raw Book Diffs 重播逐筆變動，配合 Order Status 補充訂單屬性，再以 Trades 核對成交。",
-    "en": "Start from ABCI State, replay individual orders with Raw Book Diffs, enrich them with Order Status and reconcile executions against Trades."
+    "zh": "從 ABCI State 取得起始掛單，以 Raw Book Diffs 重播逐筆變動，用 Order Status 補充訂單屬性，再用 Node Fills by Block 核對各帳戶成交。",
+    "en": "Start from ABCI State, replay changes with Raw Book Diffs, enrich orders with Order Status and check account executions against Node Fills by Block."
   },
   "facade": {
     "zh": "層層相疊的玻璃與石材建築立面",
@@ -180,8 +180,8 @@
     "en": "Files and versions"
   },
   "ethGuide": {
-    "zh": "同一天的 Blocks 和 Transactions 以區塊時間（Unix 秒）按 UTC 分日。用交易的 blockHash 對應區塊 hash，再以 transactionIndex 核對有序交易清單。研究執行結果可加選 Transaction Receipts，追蹤合約事件則可加選 Event Logs。",
-    "en": "Blocks and Transactions use UTC days based on block time in Unix seconds. Join blockHash to the block hash and verify transactionIndex against its ordered list. Add Transaction Receipts for execution results or Event Logs for contract events."
+    "zh": "Blocks、Transactions 和 Transaction Receipts 按區塊時間（Unix 秒）以 UTC 分日。用 blockHash 和 transactionIndex 核對交易位置，再以 transactionHash 連接收據。每份收據的 logs[] 保留該筆交易的事件，Event Logs 可由這些陣列逐筆展開。",
+    "en": "Blocks, Transactions and Transaction Receipts use UTC days based on block time in Unix seconds. Check each transaction’s position with blockHash and transactionIndex, then join its receipt by transactionHash. Each receipt retains its logs[] array, which can be flattened into Event Logs."
   },
   "hlGuide": {
     "zh": "L4 保留每個價位的個別掛單及其排隊順序。選擇一份起始狀態與同一市場、同一高度範圍的事件檔案。",
@@ -240,8 +240,8 @@
     "en": "Verify the replay"
   },
   "reconcile": {
-    "zh": "以 Trades 核對成交，每筆撮合只計一次。將重播結果與下一份 ABCI State 匯出的 L4 快照逐單比對，確認價格、剩餘量與排隊順序。遇到缺塊、未知訂單或數量不符時，停止重播並從可信快照重新開始。",
-    "en": "Use Trades to check each execution once. Compare order prices, remaining sizes and queue positions against the next L4 snapshot extracted from ABCI State. Stop at missing blocks, unknown orders or size mismatches and resume from a verified checkpoint."
+    "zh": "用 Node Fills by Block 核對帳戶成交。同一次撮合可有多筆回報，更新掛單時只按 Raw Book Diffs 調整剩餘量。將重播結果與下一份 ABCI State 匯出的 L4 快照逐單比對。價格、數量或排隊順序不符，或發現缺塊時，請從可信快照重新開始。",
+    "en": "Use Node Fills by Block to check account executions. A match can produce multiple fills, so adjust resting sizes only from Raw Book Diffs. Compare orders against the next L4 snapshot extracted from ABCI State. Restart from a verified checkpoint if prices, sizes or queue positions differ or blocks are missing."
   },
   "formatTitle": {
     "zh": "格式與精度",
@@ -336,8 +336,8 @@
     "en": "First release in preparation"
   },
   "emptyBody": {
-    "zh": "首批包括 Ethereum 的 Blocks 和 Transactions，以及 HyperCore 的 ABCI State、Raw Book Diffs、Order Status 和 Trades。核對完成後會列出下載連結和版本。",
-    "en": "The first release covers Ethereum Blocks and Transactions, plus HyperCore ABCI State, Raw Book Diffs, Order Status and Trades. Download links and revisions will appear after verification."
+    "zh": "首批 Ethereum 資料包括 Blocks、Transactions 和 Transaction Receipts。HyperCore 提供 ABCI State、Raw Book Diffs、Order Status 和 Node Fills by Block。檔案核對完成後會列出下載連結和版本。",
+    "en": "The first release covers Ethereum Blocks, Transactions and Transaction Receipts, plus HyperCore ABCI State, Raw Book Diffs, Order Status and Node Fills by Block. Download links and revisions will appear after verification."
   },
   "adjust": {
     "zh": "請調整日期、網路或市場，查看其他分區。",

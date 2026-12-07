@@ -62,8 +62,8 @@
     "id": "receipts",
     "title": "Transaction Receipts",
     "priority": {
-      "zh": "延伸資料",
-      "en": "Extended"
+      "zh": "首批",
+      "en": "Core"
     },
     "unit": {
       "zh": "每筆已納入交易的一次執行結果。可結合交易表分析執行成敗與實際 gas 用量。",
@@ -204,31 +204,31 @@
   },
   {
     "network": "hypercore",
-    "id": "trades",
-    "title": "Trades",
+    "id": "node-fills-by-block",
+    "title": "Node Fills by Block",
     "priority": {
-      "zh": "成交核對",
-      "en": "Reconciliation"
+      "zh": "帳戶成交核對",
+      "en": "Account fills"
     },
     "unit": {
-      "zh": "每次撮合一筆。核對成交價格、數量和訂單變化，避免把同一成交再次從訂單簿扣除。",
-      "en": "One event per match. Reconcile execution prices and sizes with book changes without subtracting the trade twice."
+      "zh": "node_fills_by_block 每行一個區塊，events 中每筆 [user, fill] 代表一個帳戶的成交回報。同一撮合可能同時包含買賣雙方的回報。",
+      "en": "Each line of node_fills_by_block represents one block. Each [user, fill] in events records one account’s execution. Both sides of a match may have fills."
     },
     "fields": {
-      "zh": "保留 node_trades 的 coin、side、time、px、sz、hash、side_info 及買賣雙方的 user 和 oid。",
-      "en": "Preserve coin, side, time, px, sz, hash and side_info from node_trades, including user and oid for both sides."
+      "zh": "保留 local_time、block_time、block_number、events。fill 保留 coin、px、sz、side、time、oid、tid、hash、crossed、fee、feeToken、closedPnl 及其他原生欄位。",
+      "en": "Keep local_time, block_time, block_number and events. Preserve coin, px, sz, side, time, oid, tid, hash, crossed, fee, feeToken, closedPnl and other native fill fields."
     },
     "key": {
-      "zh": "以區塊及事件位置識別成交，透過市場和雙方 oid 對照訂單。同一時間或 hash 可有多筆成交。",
-      "en": "Identify matches by block and event position. Join by market and both sides’ oid. Several trades can share a time or hash."
+      "zh": "以 block_number 和 events 內的位置識別原始回報。按市場、user 和 oid 對照訂單，使用區塊、市場和 tid 核對同一撮合的各方回報。",
+      "en": "Identify each source record by block_number and position in events. Join orders by market, user and oid. Reconcile matching sides by block, market and tid."
     },
     "storage": {
-      "zh": "按 UTC 小時提供 NDJSON.gz。重播用檔案按區塊分行，舊版逐筆檔案按原始順序保存。",
-      "en": "Hourly UTC NDJSON.gz. Replay files use one line per block. Legacy event files retain their original order."
+      "zh": "使用 --write-fills 和 --batch-by-block 的輸出，依 block_time 的 UTC 時間分區。保留事件原序和空 events。清單的 records 計算區塊行數。",
+      "en": "Use the output of --write-fills and --batch-by-block. Partition by block_time in UTC, preserving event order and empty events. The manifest records count is the number of block rows."
     },
     "check": {
-      "zh": "逐筆核對價格、數量精度及成交方向。每次撮合只統計一次，並與訂單狀態和變動交叉檢查。",
-      "en": "Check price, size precision and side. Count each match once and reconcile against order statuses and book changes."
+      "zh": "核對成交價、數量和費用幣別。統計市場成交量時，每筆撮合只計一次。訂單簿剩餘量依 Raw Book Diffs 更新，避免重複扣量。",
+      "en": "Verify execution price, size and fee currency. Count each match once for market volume. Update resting sizes from Raw Book Diffs to avoid deducting a fill twice."
     }
   }
 ]

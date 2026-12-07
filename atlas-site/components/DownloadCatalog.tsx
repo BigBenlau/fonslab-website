@@ -35,7 +35,7 @@ type Release = {
 };
 
 const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
-const retired = new Set(["markets", "fills", "l2-snapshots"]);
+const retired = new Set(["markets", "fills", "l2-snapshots", "trades"]);
 
 function height(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -51,7 +51,7 @@ function validRelease(r: Release) {
   }
   if (r.blockRange && (!height(r.blockRange.firstBlock) || !height(r.blockRange.lastBlock)
     || r.blockRange.firstBlock > r.blockRange.lastBlock)) return false;
-  if (["raw-book-diffs", "order-statuses"].includes(r.dataset) && !r.blockRange) return false;
+  if (["raw-book-diffs", "order-statuses", "node-fills-by-block"].includes(r.dataset) && !r.blockRange) return false;
   if (typeof r.startUtc !== "string" || typeof r.endUtc !== "string") return false;
   const partition = r.dataset === "abci-state" ? String(r.snapshotHeight)
     : r.startUtc.replaceAll(":", "") + "_" + r.endUtc.replaceAll(":", "");
