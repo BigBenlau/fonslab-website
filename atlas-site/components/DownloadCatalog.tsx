@@ -124,7 +124,7 @@ export function DownloadCatalog() {
         : matches.length === 0 ? <div className="catalog-state" role="status">
           <FolderOpen size={32} strokeWidth={1.4} aria-hidden="true" />
           <h3>{releases.length ? "這組條件沒有符合的檔案" : "首批檔案整理中"}</h3>
-          <p>{releases.length ? "可以調整日期、網路或市場，再查看其他分區。" : "檔案完成來源核對與校驗後，這裡會列出可下載的時段和版本。你可以先查看各資料集的欄位與切檔方式。"}</p>
+          <p>{releases.length ? "可以調整日期、網路或市場，再查看其他分區。" : "首批整理中的檔案包括 Ethereum 的 Blocks、Transactions，以及 HyperCore 的 Market Reference、Trades。完成核對後，這裡會列出可下載的時段和版本。"}</p>
           {releases.length ? <button className="button secondary" onClick={clear}>清除篩選</button> : <a className="text-link" href={dictionary}>閱讀欄位與格式</a>}
         </div> : <><p className="archive-count" role="status">共 {matches.length} 份檔案</p><div className="packages">{matches.slice(0, limit).map((r) => <Package key={r.path} r={r} />)}</div>
           {matches.length > limit && <button className="button secondary load-more" onClick={() => setLimit(limit + 20)}>顯示更多檔案</button>}</>}

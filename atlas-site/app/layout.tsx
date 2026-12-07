@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Navigation, Wordmark } from "@/components/Navigation";
 import "./globals.css";
 
@@ -20,12 +21,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <footer className="footer">
           <div className="wrap footer-in">
-            <a className="brand-link" href="/" aria-label="Atlas Finance AI 首頁">
+            <Link className="brand-link" href="/" aria-label="Atlas Finance AI 首頁">
               <Wordmark />
-            </a>
+            </Link>
             <span>金融研究與鏈上資料基礎設施</span>
             <a href="/docs/">資料字典</a>
-            <a href="/#about">關於 Atlas</a>
+            <Link href="/#about">關於 Atlas</Link>
           </div>
         </footer>
       </body>

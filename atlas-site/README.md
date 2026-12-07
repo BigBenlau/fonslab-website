@@ -2,47 +2,56 @@
 
 這個網站包括項目介紹、八項資料集的字典和下載目錄。Ethereum 主網資料與 Hyperliquid HyperCore 資料由團隊現有節點在站外匯出。網站從同源的 /archive/catalog.json 讀取已核對的檔案清單。正式檔案與 Git 原始碼分開保存。
 
-## 從 Git 部署
+## 預覽網站內容
 
-開發與部署統一使用 `main`。首次在伺服器取得程式碼時執行以下指令。
+開發與部署統一使用 `main`。首次取得程式碼時執行以下指令。已有倉庫的使用者可直接進入倉庫根目錄。
 
 ```sh
 git clone --branch main https://github.com/BigBenlau/fonslab-website.git atlas
 cd atlas
 ```
 
-## 直接用 IP 存取 HTTPS
+使用 Node.js 22.13 以上版本，在倉庫根目錄執行以下指令。
 
-站台使用 `https://伺服器IP:10443/`。以下以 Ubuntu 22.04 或 24.04、Node.js 22.13 以上、npm、Python 3.9 以上為例。請將 `203.0.113.10` 改成訪客實際使用的 IP。若伺服器經過 NAT，請使用對外 IP，並將 TCP 10443 轉送至這台主機的 10443。
+```sh
+cd atlas-site
+npm ci
+npm run dev
+```
+
+開啟 [首頁](http://localhost:3000/)、[下載目錄](http://localhost:3000/data/) 或 [資料字典](http://localhost:3000/docs/)。首頁與公司介紹位於 `app/page.tsx`，八項資料集共用 `lib/datasets.json`。預覽使用 `public/archive/catalog.json`，伺服器部署則讀取正式儲存區的發佈清單。
+
+## 透過 HTTP 部署至自建伺服器
+
+站台使用 `http://伺服器IP:10443/`。以下以 Ubuntu 22.04 或 24.04、Node.js 22.13 以上、npm、Python 3.9 以上為例。
 
 首次部署時，在倉庫根目錄由部署帳戶執行下列指令。已部署過的主機可沿用現有的網站目錄及資料儲存區。
 
 ```sh
 sudo apt update
-sudo apt install -y nginx openssl python3
+sudo apt install -y nginx python3
 sudo systemctl enable --now nginx
 sudo install -d -m 0755 -o "$(id -un)" -g "$(id -gn)" /srv/atlas /srv/atlas-store
 git pull --ff-only && npm --prefix atlas-site run deploy
-sudo python3 atlas-site/nginx/install.py 203.0.113.10
+sudo python3 atlas-site/nginx/install.py
 ```
 
 請在雲端安全組及主機防火牆放行 TCP 10443。使用 UFW 的主機可執行 `sudo ufw allow 10443/tcp`。
 
 [站台設定](nginx/atlas.conf) 由 [安裝程式](nginx/install.py) 寫入 Ubuntu 的 `/etc/nginx/sites-available/atlas`，並透過 `sites-enabled/atlas` 啟用。安裝程式會先備份有變動的舊設定，執行 `nginx -t` 並重新載入 Nginx。若設定測試或重新載入失敗，會還原原來的站台檔案。先前若曾在 `conf.d` 另行啟用 Atlas，請檢查該設定有沒有重複監聽同一個 IP 和端口。
 
-### 憑證及驗收
+### 切換現有站台及驗收
 
-首次安裝會在伺服器 `/etc/nginx/atlas-tls/` 建立有效期 365 天的自簽憑證 `atlas.crt` 和私鑰 `atlas.key`。憑證的 subjectAltName 包含指定 IP。重複安裝會核對並沿用已有的有效憑證。更換 IP 或續期時，請先備份這個目錄，再安裝適用於該 IP 的憑證與私鑰，或將原目錄移至安全位置後重跑安裝程式。
-
-瀏覽器預設會顯示自簽憑證的信任提示。可透過可信管道取得公開的 `atlas.crt`，核對安裝時顯示的 SHA-256 指紋後，在用戶端設定信任。私鑰留在伺服器。以下指令在伺服器本機驗證 TLS、首頁和下載目錄，即使伺服器位於 NAT 後方也可測試。
+如果伺服器已使用舊版 Atlas 站台，從倉庫根目錄執行以下指令，讓 Nginx 在 10443 改用 HTTP，並在伺服器本機核對首頁及下載清單。
 
 ```sh
-ATLAS_IP=203.0.113.10
-sudo curl --noproxy '*' --cacert /etc/nginx/atlas-tls/atlas.crt --connect-to "$ATLAS_IP:10443:127.0.0.1:10443" -fsSI "https://$ATLAS_IP:10443/"
-sudo curl --noproxy '*' --cacert /etc/nginx/atlas-tls/atlas.crt --connect-to "$ATLAS_IP:10443:127.0.0.1:10443" -fsS "https://$ATLAS_IP:10443/archive/catalog.json"
+git pull --ff-only && npm --prefix atlas-site run deploy
+sudo python3 atlas-site/nginx/install.py
+curl -fsSI http://127.0.0.1:10443/
+curl -fsS http://127.0.0.1:10443/archive/catalog.json
 ```
 
-首頁應回傳 HTTP 200。外部可開啟 `https://203.0.113.10:10443/data/` 和 `https://203.0.113.10:10443/docs/`。使用 IPv6 時，網址的 IP 部分需加方括號，例如 `https://[2001:db8::10]:10443/`。
+首頁應回傳 HTTP 200。從其他裝置開啟 `http://伺服器IP:10443/data/` 和 `http://伺服器IP:10443/docs/`。使用 IPv6 時，網址的 IP 部分需加方括號，例如 `http://[2001:db8::10]:10443/`。
 
 ### 日後更新
 
@@ -122,7 +131,7 @@ python3 scripts/archive.py publish batch.json export.ndjson.gz --store /srv/atla
 
 ## 本機驗證
 
-在 `atlas-site/` 執行 `npm test` 可驗證檔案檢查、舊版相容性與修訂。開發預覽使用 `npm ci && npm run dev`。站內頁面在 `/`、`/data/`、`/docs/`，首批資料完成核對與發佈後，下載目錄會顯示實際的檔案與版本。
+在 `atlas-site/` 執行 `npm test` 可驗證檔案檢查、舊版相容性與修訂。首批資料完成核對與發佈後，下載目錄會顯示實際的檔案與版本。
 
 ## 內容來源與網站定位
 

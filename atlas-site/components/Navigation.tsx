@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
 export function Wordmark() {
@@ -23,9 +24,9 @@ export function Navigation() {
   return (
     <header className="topbar">
       <div className="wrap nav-in">
-        <a className="brand-link" href="/" aria-label="Atlas Finance AI 首頁" onClick={() => setOpen(false)}>
+        <Link className="brand-link" href="/" aria-label="Atlas Finance AI 首頁" onClick={() => setOpen(false)}>
           <Wordmark />
-        </a>
+        </Link>
         <button
           className="nav-toggle"
           aria-label={open ? "收合導覽" : "展開導覽"}

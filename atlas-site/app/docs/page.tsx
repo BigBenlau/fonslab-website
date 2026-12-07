@@ -20,7 +20,7 @@ export default function Handbook() {
         <nav className="docs-nav" aria-label="字典章節">
           {networks.map((network) => <a key={network.id} href={"#" + network.id}>{network.name}</a>)}
           <a href="#delivery">檔案與版本</a>
-          <a href="#sequence">整理順序</a>
+          <a href="#sequence">如何選擇資料集</a>
         </nav>
         <div className="docs-body">
           {networks.map((network) => (
@@ -56,10 +56,10 @@ export default function Handbook() {
             </dl>
           </section>
           <section id="sequence">
-            <h2>整理順序</h2>
-            <p><strong>首批</strong>先準備同一個 UTC 日的 Ethereum Blocks 與 Transactions，以及 HyperCore 一個已核對市場的 Market Reference 與 Trades。需要執行結果或合約事件時，再補同一高度範圍的 Transaction Receipts 與 Event Logs。</p>
-            <p><strong>第二批</strong>補帳戶成交回報，供費用與持倉研究。盤口快照按實際留存的市場、深度與期間編目；重新建盤的檔案另標記其來源。</p>
-            <p>後續可按研究需要評估執行追蹤、訂單狀態與逐單變更。資金費率、帳戶實付資金費及市場參考價格也應各自建表，以保留各自的粒度。</p>
+            <h2>如何選擇資料集</h2>
+            <p><strong>追蹤 Ethereum 交易。</strong>選同一天、相同高度範圍的 Blocks 和 Transactions。需要確認執行結果時加選 Transaction Receipts，追蹤合約事件時加選 Event Logs。</p>
+            <p><strong>統計 HyperCore 成交量。</strong>用 Market Reference 確認交易時的市場和數量精度，再按市場與時段加總 Trades 的 <code>sz</code>。一次撮合可能產生多筆帳戶回報，直接加總 Account Fills 會重複計量。</p>
+            <p><strong>分析交易成本。</strong>用 Account Fills 查看帳戶成交價與手續費，依 <code>feeToken</code> 分開統計。若要估算當時的買賣價差，請確認 L2 Order Book Snapshots 的取樣時間、深度和資料缺口。</p>
           </section>
         </div>
       </div>

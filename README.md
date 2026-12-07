@@ -1,18 +1,25 @@
 ## Atlas Finance AI
 
-From a server checkout tracking `origin/main`, publish the data website with
+The Atlas Next.js app lives in [atlas-site/](atlas-site/). To preview the company website, download catalog and data dictionary, start here with Node.js 22.13 or later.
+
+```sh
+cd atlas-site
+npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Edit [atlas-site/app/page.tsx](atlas-site/app/page.tsx) to update the homepage. For a Vercel preview, select `atlas-site` as the project root.
+
+### Self-hosted HTTP
+
+On a prepared Ubuntu server, run these commands from the repository root. Run the last command on first installation and when switching the existing Nginx site to HTTP.
 
 ```sh
 git pull --ff-only && npm --prefix atlas-site run deploy
+sudo python3 atlas-site/nginx/install.py
 ```
 
-For first-time HTTPS access by IP on Ubuntu, replace the example IP with the address visitors use and install the [Atlas Nginx configuration](atlas-site/nginx/atlas.conf) after deploying the site.
-
-```sh
-sudo python3 atlas-site/nginx/install.py 203.0.113.10
-```
-
-Open TCP 10443 and visit `https://203.0.113.10:10443/`. The installer generates a self-signed IP certificate on first use. The static web root defaults to `/srv/atlas/current`. Historical data lives in `/srv/atlas-store`. Server prerequisites, Nginx settings and the dataset dictionary are in the [Atlas project guide](atlas-site/README.md).
+Visit `http://SERVER_IP:10443/`. The [Atlas project guide](atlas-site/README.md) covers first-time setup and publishing historical data from server storage.
 
 ## FonsLab website
 
@@ -20,7 +27,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Run the development server from the repository root:
 
 ```bash
 npm run dev
@@ -34,7 +41,7 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You can start editing the page by modifying `src/app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

@@ -1,4 +1,6 @@
 import { BookOpen, Database, Layers } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import datasets from "@/lib/datasets.json";
 
 export default function Home() {
@@ -13,19 +15,20 @@ export default function Home() {
             <em>鏈上原始資料</em>
           </h1>
           <p className="lead">
-            Atlas Finance AI 為機構與研究團隊整理 Ethereum 主網和 Hyperliquid HyperCore 的歷史紀錄。每份發佈檔案都標明涵蓋時段、資料來源與校驗碼，方便重現研究。
+            Atlas Finance AI 為機構與研究團隊整理鏈上歷史資料。首批涵蓋 Ethereum 主網的區塊與交易，以及 Hyperliquid HyperCore 的市場對照表與逐筆成交。
           </p>
           <div className="actions">
             <a className="button primary" href="/data/">
               查看下載目錄
             </a>
-            <a className="text-link" href="/#about">
+            <Link className="text-link" href="/#about">
               認識 Atlas
-            </a>
+            </Link>
           </div>
         </div>
         <div className="hero-visual">
-          <img
+          <Image
+            unoptimized
             src="/images/atrium.webp"
             alt="日光穿過玻璃中庭，映出層疊的建築線條"
             width="1250"
@@ -57,7 +60,7 @@ export default function Home() {
             <h2>資料目錄</h2>
           </div>
           <p>
-            按研究問題選擇資料集。資料字典列出每筆紀錄代表什麼，以及整理時如何核對。已發佈的時段與檔案可在下載目錄查看。
+            選擇資料集可查看欄位、單位和切檔方式。下載目錄列出已發佈的時段、檔案版本與校驗碼。
           </p>
         </div>
         <div className="collection-grid">
@@ -69,7 +72,7 @@ export default function Home() {
             <h3>
               Ethereum <i>Mainnet</i>
             </h3>
-            <p>從 Blocks 查看區塊及交易順序，用 Transactions 取得每筆交易明細。兩份檔案按同一 UTC 日與區塊高度區間整理。收據及事件另列為延伸資料。</p>
+            <p>研究一筆交易何時上鏈，可用 Blocks 查區塊時間，再用 Transactions 查發送者、接收者與金額。兩份檔案按同一 UTC 日期和區塊高度範圍整理。</p>
             <ul className="dataset-links">
               {datasets.filter((item) => item.network === "ethereum").map((item) => (
                 <li key={item.id}><a lang="en" href={`/docs/#ethereum-${item.id}`}>{item.title}</a></li>
@@ -82,7 +85,7 @@ export default function Home() {
               <span>交易市場資料</span>
             </div>
             <h3>Hyperliquid <i>HyperCore</i></h3>
-            <p>用市場對照表識別現貨與永續合約，再按市場與時段研究成交、帳戶執行和已留存的盤口。</p>
+            <p>研究市場成交量，可用 Market Reference 確認現貨或永續合約，再按市場和 UTC 小時選取 Trades。每筆撮合只計算一次。</p>
             <ul className="dataset-links">
               {datasets.filter((item) => item.network === "hypercore").map((item) => (
                 <li key={item.id}><a lang="en" href={`/docs/#hypercore-${item.id}`}>{item.title}</a></li>
@@ -94,7 +97,8 @@ export default function Home() {
       <section className="about" id="about">
         <div className="wrap section about-grid">
           <div className="about-image">
-            <img
+            <Image
+              unoptimized
               src="/images/facade.webp"
               alt="層層相疊的玻璃與石材建築立面"
               loading="lazy"
@@ -110,13 +114,11 @@ export default function Home() {
               可追溯的資料基礎
             </h2>
             <p>
-              Atlas Finance AI 是我們面向專業用戶與 AI Agent
-              的金融情報項目。第一階段從原始資料做起，讓研究者保留區塊雜湊、成交時間與原生欄位，方便複核研究所用的紀錄。
+              Atlas Finance AI 為金融機構、研究人員與 AI Agent 整理金融資料。我們從自建節點匯出歷史紀錄，保留區塊雜湊、成交時間和原始欄位。研究者可依發佈清單追溯資料來源，用校驗碼確認使用的是同一份檔案。
             </p>
             <h3>研究方向</h3>
             <p>
-              項目規劃把傳統金融、DeFi、鏈上資料與機構知識整合為研究工具。後續方向包括協議畫像、供外部 Agent
-              使用的 MCP 資料接口，以及內建研究助手的權限、脫敏與調用審計。
+              我們計劃結合傳統金融資料、鏈上活動與機構內部研究，分析 DeFi 協議的資金流向。團隊也在研究如何讓 AI 助手依權限查詢資料，並保留每次查詢的來源與紀錄。
             </p>
             <h3>項目研究團隊</h3>
             <p>
