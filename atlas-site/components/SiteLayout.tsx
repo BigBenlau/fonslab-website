@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Navigation, Wordmark } from "./Navigation";
+import { FooterGuideLink, Navigation, Wordmark } from "./Navigation";
 import { basePath, labels, type Locale } from "@/lib/i18n";
 import "@/app/globals.css";
 
@@ -30,7 +30,7 @@ export function SiteLayout({ locale, children }: { locale: Locale; children: Rea
             <Link className="brand-link" href={root} aria-label={t.home}><Wordmark /></Link>
             <span>{t.tagline}</span>
             <Link href={root + "docs/"}>{t.docs}</Link>
-            <Link href={root + "guide/"}>{t.guide}</Link>
+            <FooterGuideLink locale={locale} />
             <Link href={root + "#about"}>{t.about}</Link>
           </div>
         </footer>

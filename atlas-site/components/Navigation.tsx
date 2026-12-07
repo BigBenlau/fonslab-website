@@ -15,6 +15,13 @@ export function Wordmark() {
   );
 }
 
+export function FooterGuideLink({ locale }: { locale: Locale }) {
+  const pathname = usePathname();
+  const root = basePath(locale);
+  if (pathname.replace(/\/$/, "") === root + "docs") return null;
+  return <Link href={root + "guide/"}>{labels(locale).guide}</Link>;
+}
+
 export function Navigation({ locale }: { locale: Locale }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();

@@ -23,7 +23,6 @@ export function Handbook({ locale }: { locale: Locale }) {
           {networks.map((network) => <a key={network.id} href={"#" + network.id}>{network.name}</a>)}
           <a href="#replay">{t.replay}</a>
           <a href="#delivery">{t.delivery}</a>
-          <Link className="text-link" href={root + "guide/"}>{t.guide}</Link>
         </nav>
         <div className="docs-body">
           {networks.map((network) => (

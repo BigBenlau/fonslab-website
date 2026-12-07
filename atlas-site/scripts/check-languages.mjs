@@ -43,6 +43,10 @@ if (process.argv.includes("--built")) {
     const data = output(prefix, "data");
     const guide = output(prefix, "guide");
     const alternate = prefix === "" ? "/zh/" : "/";
+    const guideLink = 'href="/' + prefix + 'guide/"';
+    const dictionaryHeader = docs.match(/<header class="topbar"[\s\S]*?<\/header>/)?.[0];
+    assert(dictionaryHeader?.includes(guideLink) && docs.split(guideLink).length === 2,
+      "The dictionary should link to the download guide only in the top navigation on " + lang);
     for (const [route, page] of [["", home], ["docs/", docs], ["data/", data], ["guide/", guide]]) {
       assert(page.includes('<html lang="' + lang + '"'), "Unexpected HTML language " + lang);
       const selector = page.match(/<a [^>]*class="language-switch"[^>]*>/)?.[0];
