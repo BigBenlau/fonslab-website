@@ -8,9 +8,9 @@ export function About({ locale }: { locale: Locale }) {
   const root = basePath(locale);
   const team = [
     { name: t.zhouName, role: t.principal, position: t.zhouPosition, education: t.zhouEducation,
-      research: t.zhouResearch, profile: "https://www.fst.um.edu.mo/people/waynexzhou/" },
+      research: t.zhouResearch, profile: "https://fic.um.edu.mo/people/waynexzhou/" },
     { name: t.wangName, role: t.coPrincipal, position: t.wangPosition, education: t.wangEducation,
-      research: t.wangResearch, profile: "https://www.fst.um.edu.mo/people/wangye/" },
+      research: t.wangResearch, profile: "https://fic.um.edu.mo/people/wangye/" },
   ];
   const audiences = [
     [t.institutions, t.institutionsText], [t.universities, t.universitiesText],

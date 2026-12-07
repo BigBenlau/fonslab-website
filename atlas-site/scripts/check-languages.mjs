@@ -69,7 +69,7 @@ if (process.argv.includes("--built")) {
       assert(about.includes('id="' + section + '"'), "Missing About section " + section);
     }
     for (const profile of ["waynexzhou", "wangye"]) {
-      assert(about.includes('href="https://www.fst.um.edu.mo/people/' + profile + '/"'), "Missing university profile " + profile);
+      assert(about.includes('href="https://fic.um.edu.mo/people/' + profile + '/"'), "Missing university profile " + profile);
     }
     for (const d of datasets) {
       const id = d.network + "-" + d.id;

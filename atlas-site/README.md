@@ -205,7 +205,7 @@ find outputs/archive-demo/published -name '*.zip' -exec unzip -l {} \;
 
 ### Atlas 項目書如何對應網站
 
-新增能力須先核對實際交付狀態，再同步更新兩種語言。項目角色來自項目書，學術職銜及學歷參照澳門大學的[周笑波](https://www.fst.um.edu.mo/people/waynexzhou/)和[王也](https://www.fst.um.edu.mo/people/wangye/)個人頁。
+新增能力須先核對實際交付狀態，再同步更新兩種語言。項目角色來自項目書，學術職銜及學歷參照澳門大學的[周笑波](https://fic.um.edu.mo/people/waynexzhou/)和[王也](https://fic.um.edu.mo/people/wangye/)個人頁。
 
 | 投影片 | 項目書內容 | 網站處理 |
 | --- | --- | --- |
