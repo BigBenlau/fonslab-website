@@ -11,36 +11,46 @@ git clone --branch main https://github.com/BigBenlau/fonslab-website.git atlas
 cd atlas
 ```
 
-在追蹤 `origin/main` 的倉庫根目錄執行下列指令。此專案位於 `atlas-site/`。指令會依 lockfile 安裝依賴、建置網站，成功後切換靜態網站根目錄。
+## 直接用 IP 存取 HTTPS
+
+站台使用 `https://伺服器IP:10443/`。以下以 Ubuntu 22.04 或 24.04、Node.js 22.13 以上、npm、Python 3.9 以上為例。請將 `203.0.113.10` 改成訪客實際使用的 IP。若伺服器經過 NAT，請使用對外 IP，並將 TCP 10443 轉送至這台主機的 10443。
+
+首次部署時，在倉庫根目錄由部署帳戶執行下列指令。已部署過的主機可沿用現有的網站目錄及資料儲存區。
+
+```sh
+sudo apt update
+sudo apt install -y nginx openssl python3
+sudo systemctl enable --now nginx
+sudo install -d -m 0755 -o "$(id -un)" -g "$(id -gn)" /srv/atlas /srv/atlas-store
+git pull --ff-only && npm --prefix atlas-site run deploy
+sudo python3 atlas-site/nginx/install.py 203.0.113.10
+```
+
+請在雲端安全組及主機防火牆放行 TCP 10443。使用 UFW 的主機可執行 `sudo ufw allow 10443/tcp`。
+
+[站台設定](nginx/atlas.conf) 由 [安裝程式](nginx/install.py) 寫入 Ubuntu 的 `/etc/nginx/sites-available/atlas`，並透過 `sites-enabled/atlas` 啟用。安裝程式會先備份有變動的舊設定，執行 `nginx -t` 並重新載入 Nginx。若設定測試或重新載入失敗，會還原原來的站台檔案。先前若曾在 `conf.d` 另行啟用 Atlas，請檢查該設定有沒有重複監聽同一個 IP 和端口。
+
+### 憑證及驗收
+
+首次安裝會在伺服器 `/etc/nginx/atlas-tls/` 建立有效期 365 天的自簽憑證 `atlas.crt` 和私鑰 `atlas.key`。憑證的 subjectAltName 包含指定 IP。重複安裝會核對並沿用已有的有效憑證。更換 IP 或續期時，請先備份這個目錄，再安裝適用於該 IP 的憑證與私鑰，或將原目錄移至安全位置後重跑安裝程式。
+
+瀏覽器預設會顯示自簽憑證的信任提示。可透過可信管道取得公開的 `atlas.crt`，核對安裝時顯示的 SHA-256 指紋後，在用戶端設定信任。私鑰留在伺服器。以下指令在伺服器本機驗證 TLS、首頁和下載目錄，即使伺服器位於 NAT 後方也可測試。
+
+```sh
+ATLAS_IP=203.0.113.10
+sudo curl --noproxy '*' --cacert /etc/nginx/atlas-tls/atlas.crt --connect-to "$ATLAS_IP:10443:127.0.0.1:10443" -fsSI "https://$ATLAS_IP:10443/"
+sudo curl --noproxy '*' --cacert /etc/nginx/atlas-tls/atlas.crt --connect-to "$ATLAS_IP:10443:127.0.0.1:10443" -fsS "https://$ATLAS_IP:10443/archive/catalog.json"
+```
+
+首頁應回傳 HTTP 200。外部可開啟 `https://203.0.113.10:10443/data/` 和 `https://203.0.113.10:10443/docs/`。使用 IPv6 時，網址的 IP 部分需加方括號，例如 `https://[2001:db8::10]:10443/`。
+
+### 日後更新
 
 ```sh
 git pull --ff-only && npm --prefix atlas-site run deploy
 ```
 
-伺服器使用 Node.js 22.13 以上、npm、Python 3.9 以上與 Unix 檔案系統。部署帳戶需要能寫入 `/srv/atlas` 與 `/srv/atlas-store`。首次設定時，將既有 Nginx 虛擬主機的網站根目錄指向 `/srv/atlas/current`。下面的設定可納入該站的 `server` 區塊，再測試及重載設定。
-
-```nginx
-root /srv/atlas/current;
-index index.html;
-
-location = /archive/catalog.json {
-    default_type application/json;
-    add_header Cache-Control "no-cache";
-}
-
-location /archive/ {
-    autoindex off;
-    types { application/json json; application/gzip gz; }
-    gzip off;
-    add_header Cache-Control "public, max-age=31536000, immutable";
-}
-
-location / {
-    try_files $uri $uri/ =404;
-}
-```
-
-`ATLAS_WEB_ROOT` 和 `ATLAS_STORE` 可改為部署帳戶擁有的絕對路徑，並將 Nginx 的 root 對到前者下的 `current/`。每次部署先在獨立版本目錄準備好網站，再切換 `current` 連結。網站的 `/archive/` 指向持久儲存區的 `published/`。首次部署會初始化目錄，後續部署沿用資料和原有下載網址。部署帳戶和網頁伺服器需要分別有相應的寫入和讀取權限。已有實體網站目錄的主機可先部署到新的 current 路徑，再切換虛擬主機的 root。
+網站預設根目錄為 `/srv/atlas/current`。`/archive/` 指向 `/srv/atlas-store/published/`。更新網站時會切換版本連結並沿用持久化資料。使用自訂路徑時，部署前設定 `ATLAS_WEB_ROOT` 與 `ATLAS_STORE`，安裝 Nginx 時加上 `--web-root "$ATLAS_WEB_ROOT"`。如有更新 Nginx 設定，重跑安裝程式以載入新設定。
 
 ## 首批選擇
 

@@ -6,7 +6,13 @@ From a server checkout tracking `origin/main`, publish the data website with
 git pull --ff-only && npm --prefix atlas-site run deploy
 ```
 
-The static web root defaults to `/srv/atlas/current`. Historical data lives in `/srv/atlas-store`. Server prerequisites, Nginx settings and the dataset dictionary are in the [Atlas project guide](atlas-site/README.md).
+For first-time HTTPS access by IP on Ubuntu, replace the example IP with the address visitors use and install the [Atlas Nginx configuration](atlas-site/nginx/atlas.conf) after deploying the site.
+
+```sh
+sudo python3 atlas-site/nginx/install.py 203.0.113.10
+```
+
+Open TCP 10443 and visit `https://203.0.113.10:10443/`. The installer generates a self-signed IP certificate on first use. The static web root defaults to `/srv/atlas/current`. Historical data lives in `/srv/atlas-store`. Server prerequisites, Nginx settings and the dataset dictionary are in the [Atlas project guide](atlas-site/README.md).
 
 ## FonsLab website
 
