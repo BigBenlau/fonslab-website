@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const read = (path) => readFileSync(path, "utf8");
+const copy = JSON.parse(read("lib/copy.json"));
+const datasets = JSON.parse(read("lib/datasets.json"));
+const concepts = [
+  "Ethereum", "HyperCore", "Hyperliquid", "L4", "ABCI State", "Raw Book Diffs",
+  "Order Status", "Trades", "SHA-256", "UTC", "NDJSON", ".rmp", "compute-l4-snapshots",
+  "block_number", "snapshotHeight", "raw_book_diff", "update.origSz", "update.newSz",
+  "transactionIndex", "blockHash", "manifest.json", "DeFi",
+];
+
+function checkPair(key, pair) {
+  assert.deepEqual(Object.keys(pair).sort(), ["en", "zh"], key + " requires zh and en");
+  assert(typeof pair.zh === "string" && /\p{Script=Han}/u.test(pair.zh), key + " needs Chinese");
+  assert(typeof pair.en === "string" && /[a-z]/i.test(pair.en) && !/\p{Script=Han}/u.test(pair.en), key + " needs English");
+  const numbers = (value) => (value.match(/\d+(?:\.\d+)?/g) ?? []).sort();
+  assert.deepEqual(numbers(pair.zh), numbers(pair.en), key + " has inconsistent numeric values");
+  for (const term of concepts) {
+    assert.equal(pair.zh.includes(term), pair.en.includes(term), key + " differs on " + term);
+  }
+}
+
+for (const [key, pair] of Object.entries(copy)) checkPair(key, pair);
+const ids = new Set();
+for (const d of datasets) {
+  const id = d.network + "-" + d.id;
+  assert(!ids.has(id), "Duplicate dataset " + id);
+  ids.add(id);
+  for (const key of ["priority", "unit", "fields", "key", "storage", "check"]) {
+    checkPair(id + "." + key, d[key]);
+  }
+}
+
+if (process.argv.includes("--built")) {
+  const output = (prefix, route) => read(join("out", prefix, route, "index.html")).replaceAll("&amp;", "&");
+  for (const [lang, prefix] of [["en", ""], ["zh-Hant", "zh/"]]) {
+    const home = output(prefix, "");
+    const docs = output(prefix, "docs");
+    const data = output(prefix, "data");
+    const alternate = prefix === "" ? "/zh/" : "/";
+    for (const [route, page] of [["", home], ["docs/", docs], ["data/", data]]) {
+      assert(page.includes('<html lang="' + lang + '"'), "Unexpected HTML language " + lang);
+      const selector = page.match(/<a [^>]*class="language-switch"[^>]*>/)?.[0];
+      assert(selector?.includes('href="' + alternate + route + '"'), "Wrong language destination on " + lang + route);
+    }
+    for (const d of datasets) {
+      const id = d.network + "-" + d.id;
+      assert(home.includes('href="/' + prefix + 'docs/#' + id + '"'), "Missing homepage link " + id);
+      assert(docs.includes('id="' + id + '"'), "Missing data dictionary entry " + id);
+      assert(docs.includes('href="/' + prefix + 'data/?network=' + d.network + '&dataset=' + d.id + '"'), "Missing download link " + id);
+    }
+    assert(data.includes('href="/' + prefix + 'docs/#replay"'), "Missing replay link");
+  }
+}
+
+console.log("Verified Chinese and English copy for " + ids.size + " datasets" +
+  (process.argv.includes("--built") ? " and all six static pages." : "."));

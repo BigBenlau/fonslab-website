@@ -1,66 +1,234 @@
 [
   {
-    "network": "ethereum", "id": "blocks", "title": "Blocks", "priority": "首批",
-    "unit": "每個已最終確認的主網執行層區塊一筆，供其他三張表對齊高度、時間與交易順序。",
-    "fields": "number、hash、parentHash、timestamp、transactions（按原順序的交易雜湊）、gasLimit、gasUsed、stateRoot、transactionsRoot、receiptsRoot、miner。依分叉保留 baseFeePerGas、withdrawalsRoot、blobGasUsed 等原生欄位。",
-    "key": "hash 識別區塊。用 number 排序，以 parentHash 銜接前一個區塊。",
-    "storage": "按區塊時間的 UTC 日期切檔。清單記錄首末高度（含兩端），以及已核對的 finalized 高度與雜湊。",
-    "check": "核對 chain ID 1、首末高度、連續父雜湊與 finalized 錨點。逐塊核對有序交易清單，保留零交易區塊。"
+    "network": "ethereum",
+    "id": "blocks",
+    "title": "Blocks",
+    "priority": {
+      "zh": "首批",
+      "en": "Core"
+    },
+    "unit": {
+      "zh": "每個已最終確認的主網執行層區塊一筆，供其他三張表對齊高度、時間與交易順序。",
+      "en": "One row per finalized mainnet execution block. Align the other datasets by height, time and transaction order."
+    },
+    "fields": {
+      "zh": "number、hash、parentHash、timestamp、transactions（按原順序的交易雜湊）、gasLimit、gasUsed、stateRoot、transactionsRoot、receiptsRoot、miner。依分叉保留 baseFeePerGas、withdrawalsRoot、blobGasUsed 等原生欄位。",
+      "en": "number, hash, parentHash, timestamp, transactions (ordered hashes), gasLimit, gasUsed, stateRoot, transactionsRoot, receiptsRoot and miner. Preserve fork-specific fields such as baseFeePerGas, withdrawalsRoot and blobGasUsed."
+    },
+    "key": {
+      "zh": "hash 識別區塊。用 number 排序，以 parentHash 銜接前一個區塊。",
+      "en": "Identify a block by hash. Sort by number and link to its predecessor using parentHash."
+    },
+    "storage": {
+      "zh": "按區塊時間的 UTC 日期切檔。清單記錄首末高度（含兩端），以及已核對的 finalized 高度與雜湊。",
+      "en": "Partition by UTC block date. Each manifest lists the inclusive height range and the verified finalized height and hash."
+    },
+    "check": {
+      "zh": "核對 chain ID 1、首末高度、連續父雜湊與 finalized 錨點。逐塊核對有序交易清單，保留零交易區塊。",
+      "en": "Check chain ID 1, height boundaries, parent hashes and the finalized checkpoint. Verify the ordered transaction hashes and include empty blocks."
+    }
   },
   {
-    "network": "ethereum", "id": "transactions", "title": "Transactions", "priority": "首批",
-    "unit": "每筆被納入區塊的交易一列，適合研究資金轉移、合約呼叫與用戶支付的費用上限。",
-    "fields": "hash、blockNumber、blockHash、transactionIndex、from、to、nonce、value（wei）、input、gas、type 與簽章。依交易類型保留 gasPrice、maxFeePerGas、maxPriorityFeePerGas、accessList、blobVersionedHashes、authorizationList 等。",
-    "key": "hash 識別交易。blockHash + transactionIndex 定位區塊中的交易位置。",
-    "storage": "繼承所屬區塊的 UTC 日期與高度區間。保留原生整數或十六進位數量。",
-    "check": "按 transactionIndex 與區塊交易雜湊逐一比對。保留建立合約時的空 to，以及交易類型特有的欄位。"
+    "network": "ethereum",
+    "id": "transactions",
+    "title": "Transactions",
+    "priority": {
+      "zh": "首批",
+      "en": "Core"
+    },
+    "unit": {
+      "zh": "每筆被納入區塊的交易一列，適合研究資金轉移、合約呼叫與用戶支付的費用上限。",
+      "en": "One row per included transaction, for studying transfers, contract calls and fee limits."
+    },
+    "fields": {
+      "zh": "hash、blockNumber、blockHash、transactionIndex、from、to、nonce、value（wei）、input、gas、type 與簽章。依交易類型保留 gasPrice、maxFeePerGas、maxPriorityFeePerGas、accessList、blobVersionedHashes、authorizationList 等。",
+      "en": "hash, blockNumber, blockHash, transactionIndex, from, to, nonce, value (wei), input, gas, type and signature. Preserve type-specific fields such as gasPrice, maxFeePerGas, maxPriorityFeePerGas, accessList, blobVersionedHashes and authorizationList."
+    },
+    "key": {
+      "zh": "hash 識別交易。blockHash + transactionIndex 定位區塊中的交易位置。",
+      "en": "Identify a transaction by hash. Use blockHash and transactionIndex to locate it in its block."
+    },
+    "storage": {
+      "zh": "繼承所屬區塊的 UTC 日期與高度區間。保留原生整數或十六進位數量。",
+      "en": "Use the UTC date and height range of the parent block. Preserve native integers or hexadecimal quantities."
+    },
+    "check": {
+      "zh": "按 transactionIndex 與區塊交易雜湊逐一比對。保留建立合約時的空 to，以及交易類型特有的欄位。",
+      "en": "Match each hash to the block’s transaction list by transactionIndex. Retain a null to field for contract creation and preserve type-specific fields."
+    }
   },
   {
-    "network": "ethereum", "id": "receipts", "title": "Transaction Receipts", "priority": "延伸資料",
-    "unit": "每筆已納入交易的一次執行結果。可結合交易表分析執行成敗與實際 gas 用量。",
-    "fields": "transactionHash、blockHash、blockNumber、transactionIndex、gasUsed、cumulativeGasUsed、contractAddress、logsBloom、logs[]。按年代保留 status 或歷史狀態根 root，以及適用的 effectiveGasPrice、blobGasUsed、blobGasPrice。",
-    "key": "blockHash + transactionIndex。以 transactionHash 連回交易。",
-    "storage": "跟隨同批區塊及交易的 UTC 日期與高度區間。",
-    "check": "每筆交易對應一份收據。每塊最後一份收據的 cumulativeGasUsed 應與區塊 gasUsed 相符。Byzantium 前保留 root，之後依 status 判定結果。"
+    "network": "ethereum",
+    "id": "receipts",
+    "title": "Transaction Receipts",
+    "priority": {
+      "zh": "延伸資料",
+      "en": "Extended"
+    },
+    "unit": {
+      "zh": "每筆已納入交易的一次執行結果。可結合交易表分析執行成敗與實際 gas 用量。",
+      "en": "One execution result per included transaction. Join to the transaction to study outcomes and actual gas use."
+    },
+    "fields": {
+      "zh": "transactionHash、blockHash、blockNumber、transactionIndex、gasUsed、cumulativeGasUsed、contractAddress、logsBloom、logs[]。按年代保留 status 或歷史狀態根 root，以及適用的 effectiveGasPrice、blobGasUsed、blobGasPrice。",
+      "en": "transactionHash, blockHash, blockNumber, transactionIndex, gasUsed, cumulativeGasUsed, contractAddress, logsBloom and logs[]. Preserve status or the historical state root, plus effectiveGasPrice, blobGasUsed and blobGasPrice where applicable."
+    },
+    "key": {
+      "zh": "blockHash + transactionIndex。以 transactionHash 連回交易。",
+      "en": "Use blockHash with transactionIndex. Link to the transaction by transactionHash."
+    },
+    "storage": {
+      "zh": "跟隨同批區塊及交易的 UTC 日期與高度區間。",
+      "en": "Match the UTC date and height range of the corresponding blocks and transactions."
+    },
+    "check": {
+      "zh": "每筆交易對應一份收據。每塊最後一份收據的 cumulativeGasUsed 應與區塊 gasUsed 相符。Byzantium 前保留 root，之後依 status 判定結果。",
+      "en": "Check one receipt per transaction. The last receipt’s cumulativeGasUsed must equal the block’s gasUsed. Preserve root before Byzantium and use status thereafter."
+    }
   },
   {
-    "network": "ethereum", "id": "logs", "title": "Event Logs", "priority": "延伸資料",
-    "unit": "將收據 logs[] 逐項攤平，每個事件一列，方便按合約或 topic 篩選並自行解碼。",
-    "fields": "blockNumber、blockHash、transactionHash、transactionIndex、logIndex、address、topics[]、data。保留 topics 的原順序和未解碼的 data。",
-    "key": "blockHash + logIndex。transactionHash 對應收據；logIndex 是區塊內的索引。",
-    "storage": "沿用收據所屬區塊的 UTC 日期與高度區間。每份清單標示由收據攤平。",
-    "check": "逐筆比對收據事件的地址、topics、data 及順序。各收據的事件筆數之和應等於分區日誌筆數。"
+    "network": "ethereum",
+    "id": "logs",
+    "title": "Event Logs",
+    "priority": {
+      "zh": "延伸資料",
+      "en": "Extended"
+    },
+    "unit": {
+      "zh": "將收據 logs[] 逐項攤平，每個事件一列，方便按合約或 topic 篩選並自行解碼。",
+      "en": "One row per event in receipt logs[]. Filter by contract or topic and decode the original payload."
+    },
+    "fields": {
+      "zh": "blockNumber、blockHash、transactionHash、transactionIndex、logIndex、address、topics[]、data。保留 topics 的原順序和未解碼的 data。",
+      "en": "blockHash, blockNumber, transactionHash, transactionIndex, logIndex, address, topics[] and data. Preserve the topic order and raw data."
+    },
+    "key": {
+      "zh": "blockHash + logIndex。transactionHash 對應收據；logIndex 是區塊內的索引。",
+      "en": "Identify each log by blockHash and logIndex. Link to its receipt by transactionHash. The index is relative to the block."
+    },
+    "storage": {
+      "zh": "沿用收據所屬區塊的 UTC 日期與高度區間。每份清單標示由收據攤平。",
+      "en": "Use the same UTC date and block range as the receipts. Document the extraction in the manifest."
+    },
+    "check": {
+      "zh": "逐筆比對收據事件的地址、topics、data 及順序。各收據的事件筆數之和應等於分區日誌筆數。",
+      "en": "Match address, topics, data and order against the receipt. Sum the log counts across receipts and compare with the partition total."
+    }
   },
   {
-    "network": "hypercore", "id": "markets", "title": "Market Reference", "priority": "首批",
-    "unit": "每個觀測時點、每個現貨或永續市場一筆，讓不同時期的成交能連回正確的資產與精度。",
-    "fields": "保留原生 coin／市場名稱、可取得的市場或資產索引、基礎與計價資產參照、數量精度。整理欄位包括市場類型、交易所命名空間及觀測時間。生效時間只在來源能確定時填入。",
-    "key": "命名空間 + 市場類型 + 原生市場識別 + 觀測時間。保留符號改名及市場下架前的版本。",
-    "storage": "依 UTC 觀測日保留完整對照快照，變更時增補版本，涵蓋的市場列在檔案說明。",
-    "check": "同一快照內識別值須唯一。將成交的原生 coin 對應到當時的市場版本，核對現貨與永續的命名空間。"
+    "network": "hypercore",
+    "id": "abci-state",
+    "title": "ABCI State",
+    "priority": {
+      "zh": "起始快照",
+      "en": "Checkpoint"
+    },
+    "unit": {
+      "zh": "高度 H 的完整鏈狀態。使用相容版本的 hl-node 執行 compute-l4-snapshots，從中取得各市場的逐筆掛單。",
+      "en": "Full chain state at height H. Run compute-l4-snapshots with a compatible version of hl-node to extract individual resting orders for each market."
+    },
+    "fields": {
+      "zh": "保留 periodic_abci_states 原始 .rmp 二進位檔。清單記錄 snapshotHeight、節點版本、來源及 SHA-256。",
+      "en": "Preserve the original .rmp binary from periodic_abci_states. The manifest records snapshotHeight, node version, source and SHA-256."
+    },
+    "key": {
+      "zh": "用主網高度識別快照。從 H + 1 開始套用事件，保留同價位的訂單順序。",
+      "en": "Identify the snapshot by mainnet height. Apply events from H + 1 and preserve order priority at each price."
+    },
+    "storage": {
+      "zh": "每個高度一個 .rmp 檔。選擇目標區塊之前或同一高度的最近快照。",
+      "en": "One .rmp file per height. Choose the latest snapshot at or before the target block."
+    },
+    "check": {
+      "zh": "比對來源校驗碼，在相容節點工具上解出 L4 快照，再核對高度、逐筆掛單及剩餘量。",
+      "en": "Verify the source checksum. Extract the L4 snapshot with compatible node tooling and check the height, resting orders and remaining sizes."
+    }
   },
   {
-    "network": "hypercore", "id": "trades", "title": "Trades", "priority": "首批",
-    "unit": "每次市場撮合一列。用這份資料計算成交量、成交價與自行聚合的 K 線。",
-    "fields": "保留 node_trades 的 coin、side、time、px、sz、hash、side_info。保留買賣雙方的原生順序與來源提供的 user、oid 等欄位。",
-    "key": "保留原始分片與行位置；有原生成交識別值時一併保留。同一 hash 或同一時間可以出現多筆撮合。",
-    "storage": "建議依 UTC 事件小時及市場切檔，保留來源時間字串、時區約定和原始順序。",
-    "check": "依來源分片對筆數與順序，核對數量及價格精度。每次撮合計量一次，保存同時同價的獨立紀錄。"
+    "network": "hypercore",
+    "id": "raw-book-diffs",
+    "title": "Raw Book Diffs",
+    "priority": {
+      "zh": "逐筆變動",
+      "en": "Book updates"
+    },
+    "unit": {
+      "zh": "每筆事件對應一張掛單的新增、數量更新或移除，是重播 L4 訂單簿的依據。",
+      "en": "Each event adds, resizes or removes a resting order. Apply these changes to replay the L4 order book."
+    },
+    "fields": {
+      "zh": "node_raw_book_diffs 保留 user、oid、coin、side、px 及 raw_book_diff。新增讀取 new.sz，更新核對 update.origSz 後設定 update.newSz，移除使用 remove。",
+      "en": "Keep user, oid, coin, side, px and raw_book_diff from node_raw_book_diffs. Insert new.sz, check update.origSz before setting update.newSz, and remove on remove."
+    },
+    "key": {
+      "zh": "以市場與 oid 定位掛單。按 block_number 及 events 陣列順序套用，保留同價位佇列。",
+      "en": "Locate an order by market and oid. Apply changes by block_number and array position in events, preserving the queue at each price."
+    },
+    "storage": {
+      "zh": "按 UTC 小時提供 NDJSON.gz。每行一個區塊，保留空事件陣列和首末高度。",
+      "en": "Hourly UTC NDJSON.gz, one block per line. Preserve empty event arrays and both boundary heights."
+    },
+    "check": {
+      "zh": "檢查缺塊、重複新增、未知訂單和更新前數量。若有差異，回到最近可驗證的快照重新對齊。",
+      "en": "Check for missing blocks, duplicate inserts, unknown orders and size mismatches. Resynchronize from a verified checkpoint if the state diverges."
+    }
   },
   {
-    "network": "hypercore", "id": "fills", "title": "Account Fills", "priority": "第二批",
-    "unit": "每個帳戶在一次撮合中的執行一筆，適合研究成交方向、訂單、費用與已實現損益。",
-    "fields": "保留 [user, fill] 原生結構，包括 coin、px、sz、side、time（Unix 毫秒）、oid、tid、hash、crossed、fee、feeToken、closedPnl，按來源保留其他可選欄位。",
-    "key": "保留原始分片與行位置。user、oid、tid 用於關聯；同一撮合可能含多筆帳戶回報。",
-    "storage": "依 UTC 事件小時及市場切檔，保存價格、數量及費用的精確字串。",
-    "check": "核對原分片筆數、時間與費用幣別。帳戶費用按 feeToken 分開統計，市場成交量使用逐筆撮合表。"
+    "network": "hypercore",
+    "id": "order-statuses",
+    "title": "Order Status",
+    "priority": {
+      "zh": "訂單生命週期",
+      "en": "Order lifecycle"
+    },
+    "unit": {
+      "zh": "保留每次訂單狀態轉換，用來補充掛單屬性及核對開單、成交、取消或拒絕。",
+      "en": "Retain every status transition to enrich order details and check open, filled, canceled and rejected orders."
+    },
+    "fields": {
+      "zh": "node_order_statuses 保留 time、user、status 與完整 order，包括 coin、oid、side、limitPx、sz、origSz、timestamp、orderType、tif、cloid 及觸發條件。",
+      "en": "Keep time, user, status and the complete order from node_order_statuses, including coin, oid, side, limitPx, sz, origSz, timestamp, orderType, tif, cloid and trigger conditions."
+    },
+    "key": {
+      "zh": "以市場和 order.oid 連結同區塊的變動。保留每次狀態變化及原始順序，並核對 user。",
+      "en": "Match changes in the same block by market and order.oid. Retain all transitions in source order and check user."
+    },
+    "storage": {
+      "zh": "按 UTC 小時提供 NDJSON.gz，每行一個區塊，與 Raw Book Diffs 使用相同高度範圍。",
+      "en": "Hourly UTC NDJSON.gz, one block per line, with the same height range as Raw Book Diffs."
+    },
+    "check": {
+      "zh": "比對訂單方向、價格、狀態及移除原因。只將實際進入訂單簿的訂單列作掛單。",
+      "en": "Check side, price, status and removal reason. Track only orders that actually enter the resting book."
+    }
   },
   {
-    "network": "hypercore", "id": "l2-snapshots", "title": "L2 Order Book Snapshots", "priority": "依留存情況",
-    "unit": "每個市場在一個觀測時點的雙邊價位深度，用於研究當時的買賣價差、流動性與可見深度。",
-    "fields": "coin、觀測時間、levels（買盤與賣盤）。每層保留 px、sz 及來源有提供時的 n（訂單數）。清單另列每側目標深度、取樣方式與實際缺口。",
-    "key": "市場 + 來源快照位置；保留同一時間的原始快照順序。",
-    "storage": "依 UTC 小時及市場切檔。區分留存快照和重建快照，記錄固定取樣間隔或事件驅動規則。",
-    "check": "買盤按價格降序、賣盤升序，核對每側實際層數與取樣間隔。重建需有相容的起始盤及連續有序變更，斷檔應標示缺口。"
+    "network": "hypercore",
+    "id": "trades",
+    "title": "Trades",
+    "priority": {
+      "zh": "成交核對",
+      "en": "Reconciliation"
+    },
+    "unit": {
+      "zh": "每次撮合一筆。核對成交價格、數量和訂單變化，避免把同一成交再次從訂單簿扣除。",
+      "en": "One event per match. Reconcile execution prices and sizes with book changes without subtracting the trade twice."
+    },
+    "fields": {
+      "zh": "保留 node_trades 的 coin、side、time、px、sz、hash、side_info 及買賣雙方的 user 和 oid。",
+      "en": "Preserve coin, side, time, px, sz, hash and side_info from node_trades, including user and oid for both sides."
+    },
+    "key": {
+      "zh": "以區塊及事件位置識別成交，透過市場和雙方 oid 對照訂單。同一時間或 hash 可有多筆成交。",
+      "en": "Identify matches by block and event position. Join by market and both sides’ oid. Several trades can share a time or hash."
+    },
+    "storage": {
+      "zh": "按 UTC 小時提供 NDJSON.gz。重播用檔案按區塊分行，舊版逐筆檔案按原始順序保存。",
+      "en": "Hourly UTC NDJSON.gz. Replay files use one line per block. Legacy event files retain their original order."
+    },
+    "check": {
+      "zh": "逐筆核對價格、數量精度及成交方向。每次撮合只統計一次，並與訂單狀態和變動交叉檢查。",
+      "en": "Check price, size precision and side. Count each match once and reconcile against order statuses and book changes."
+    }
   }
 ]

@@ -148,8 +148,22 @@ button:disabled {
   justify-content: space-between;
   align-items: center;
   min-height: 78px;
-  gap: 32px;
+  gap: clamp(12px, 2.4vw, 32px);
 }
+.nav-in > .brand-link { margin-right: auto; }
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: .4rem;
+  font-size: .9rem;
+  color: var(--deep);
+  white-space: nowrap;
+}
+.language-switch:hover { text-decoration: underline; text-underline-offset: .3em; }
+.actions { flex-wrap: wrap; }
+:lang(en).hero-copy h1 { letter-spacing: -.035em; }
 .brand-link {
   display: inline-flex;
   align-items: center;
@@ -550,6 +564,9 @@ button:disabled {
   padding: 0.08em 0.22em;
 }
 .docs-body pre {
+  padding: 1rem;
+  background: var(--mist);
+  font-size: .88rem;
   border-radius: 3px;
   margin: 1rem 0;
   white-space: pre-wrap;
@@ -624,7 +641,7 @@ button:disabled {
     gap: 1.6rem;
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 880px) {
   html {
     scroll-padding-top: 82px;
   }
@@ -664,6 +681,8 @@ button:disabled {
     padding: 0.55rem 1rem;
     text-align: center;
   }
+}
+@media (max-width: 650px) {
   .hero {
     grid-template-columns: 1fr;
     padding-block: 43px 36px;
@@ -876,8 +895,19 @@ button:disabled {
 @media (max-width: 650px) {
   .archive-filters { padding: .85rem; gap: .85rem; }
   .doc-datasets dl div, .package-meta > div { grid-template-columns: 1fr; gap: .1rem; }
-  .doc-datasets article > div { align-items: flex-start; }
+  .doc-datasets article > div { align-items: flex-start; flex-wrap: wrap; }
+  .actions { gap: .8rem; }
+  .nav-in { gap: .6rem; }
+  .nav-toggle { width: 36px; }
+  .hero h1 { font-size: clamp(2.6rem, 9vw, 3.7rem); }
+  .package { overflow-wrap: anywhere; }
+  .facts dd { text-align: right; }
 }
 @media (max-width: 380px) {
   .archive-filters { grid-template-columns: 1fr; }
+  .wordmark { gap: .4rem; }
+  .wordmark > span { font-size: 2.1rem; }
+  .wordmark small { padding-left: .4rem; font-size: .64rem; }
+  .language-switch svg { display: none; }
+  .actions .button { padding-inline: .9rem; }
 }

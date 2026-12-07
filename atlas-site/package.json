@@ -7,9 +7,12 @@
   },
   "scripts": {
     "dev": "next dev --webpack",
+    "check:languages": "node scripts/check-languages.mjs",
+    "prebuild": "npm run check:languages",
     "build": "next build --webpack",
+    "postbuild": "node scripts/check-languages.mjs --built",
     "deploy": "python3 scripts/deploy.py",
-    "test": "python3 -m unittest discover -s tests"
+    "test": "npm run check:languages && python3 -m unittest discover -s tests"
   },
   "dependencies": {
     "lucide-react": "^1.31.0",

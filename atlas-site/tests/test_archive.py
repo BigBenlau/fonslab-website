@@ -98,6 +98,56 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             archive.inspect_file(self.file, descriptor())
 
+    def test_native_checkpoints_partition_by_height(self):
+        state = self.root / "state.rmp"
+        state.write_bytes(b"\x81\xa4test\x01")
+        meta = descriptor(dataset="abci-state", scope="mainnet", kind="snapshot", snapshotHeight=100,
+                          expectedSha256=hashlib.sha256(state.read_bytes()).hexdigest())
+        info = archive.publish(self.store, state, meta)
+        self.assertEqual(info["format"], "rmp")
+        self.assertEqual(info["fileName"], "hypercore-abci-state-mainnet-100-r1.rmp")
+        folder = self.store / "published" / info["path"]
+        self.assertEqual((folder / info["fileName"]).read_bytes(), state.read_bytes())
+        self.assertFalse((folder / "data.ndjson.gz").exists())
+        self.assertEqual(archive.publish(self.store, state, meta), info)
+        archive.publish(self.store, state, dict(meta, snapshotHeight=101))
+        self.assertEqual(len(self.catalog()), 2)
+        for changes in ({"snapshotHeight": -1}, {"expectedSha256": "0"*64}, {"expectedRecords": 2}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                archive.publish(self.store, state, dict(meta, **changes))
+        state.write_bytes(b"")
+        with self.assertRaises(ValueError):
+            archive.inspect_file(state, dict(meta, expectedSha256=hashlib.sha256(b"").hexdigest()))
+
+    def test_l4_block_batches_preserve_order_and_empty_blocks(self):
+        samples = {
+            "raw-book-diffs": {"coin": "BTC", "oid": 1, "user": "u", "side": "Bid", "px": "42",
+                               "raw_book_diff": {"new": {"sz": "1.10"}}},
+            "order-statuses": {"time": "t", "user": "u", "status": "open",
+                               "order": {"coin": "BTC", "oid": 1, "side": "B", "limitPx": "42"}},
+            "trades": {"coin": "BTC", "px": "42", "sz": "0.10", "time": "t", "side_info": []},
+        }
+        for dataset, event in samples.items():
+            meta = descriptor(dataset=dataset, blockRange={"firstBlock": 101, "lastBlock": 102}, expectedRecords=2)
+            rows = [{"block_number": 101, "events": [event]}, {"block_number": 102, "events": []}]
+            self.file.write_bytes(gzip.compress(b"".join((json.dumps(r) + "\n").encode() for r in rows)))
+            info = archive.publish(self.store, self.file, meta)
+            self.assertEqual(info["blockRange"], meta["blockRange"])
+            self.assertEqual(info["records"], 2)
+        self.assertEqual(len(self.catalog()), 3)
+        meta = descriptor(dataset="raw-book-diffs", blockRange={"firstBlock": 101, "lastBlock": 103})
+        for row in ({"block_number": 102, "events": []}, {"block_number": 101, "events": [{}]},
+                    {"block_number": 101, "events": []}, {"block_number": 104, "events": []}):
+            self.file.write_bytes(gzip.compress(json.dumps(row).encode()))
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                archive.inspect_file(self.file, meta)
+
+    def test_retired_series_are_readable_but_not_published(self):
+        meta = descriptor(dataset="markets", kind="reference")
+        self.assertEqual(archive.inspect_file(self.file, meta)["records"], 1)
+        with self.assertRaisesRegex(ValueError, "停止發佈"):
+            archive.publish(self.store, self.file, meta)
+
     def test_coverage_and_overlap(self):
         gap = {"startUtc":"2025-01-01T00:01:00Z", "endUtc":"2025-01-01T00:02:00Z", "reason":"source gap"}
         info = archive.publish(self.store, self.file, descriptor(coverage="partial", gaps=[gap]))

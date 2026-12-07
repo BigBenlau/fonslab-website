@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Edit [atlas-site/app/page.tsx](atlas-site/app/page.tsx) to update the homepage.
+Preview the default [English site](http://localhost:3000/) or [Traditional Chinese](http://localhost:3000/zh/). Both languages share [page content](atlas-site/lib/copy.json) and [dataset definitions](atlas-site/lib/datasets.json). Update both translations together. The build checks the language pairs and links on all six pages.
 
 ### Self-hosted HTTP
 
