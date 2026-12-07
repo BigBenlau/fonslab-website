@@ -1,76 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Download, FolderOpen } from "lucide-react";
-import { archiveBaseUrl, catalogUrl } from "@/lib/archive";
+import { archiveBaseUrl } from "@/lib/archive";
+import { useCatalog, type Release } from "@/lib/useCatalog";
 import { basePath, labels, networkNames, type Labels, type Locale } from "@/lib/i18n";
 import datasets from "@/lib/datasets.json";
-
-type Gap = { startUtc: string; endUtc: string; reason: string };
-type BlockRange = { firstBlock: number; lastBlock: number };
-type Release = {
-  network: keyof typeof networkNames;
-  dataset: string;
-  scope: string;
-  startUtc: string;
-  endUtc: string;
-  records: number;
-  bytes: number;
-  sha256: string;
-  source: string;
-  schemaVersion: string;
-  timeConvention: string;
-  kind: "native" | "extracted" | "snapshot";
-  coverage: "complete" | "partial";
-  gaps: Gap[];
-  chain?: BlockRange & { chainId: number; finalizedHeight: number; finalizedHash: string };
-  blockRange?: BlockRange;
-  snapshotHeight?: number;
-  path: string;
-  fileName?: string;
-  format?: string;
-  memberName?: string;
-  memberSha256?: string;
-};
-
-const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
-const retired = new Set(["markets", "fills", "l2-snapshots", "trades"]);
-
-function height(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function validRelease(r: Release) {
-  if (!r || !datasets.some((d) => d.network === r.network && d.id === r.dataset)) return false;
-  const snapshot = r.dataset === "abci-state";
-  if (snapshot && (!height(r.snapshotHeight) || r.records !== 1 || r.kind !== "snapshot")) return false;
-  if (r.format === "zip") {
-    if (typeof r.fileName !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*\.zip$/.test(r.fileName)) return false;
-    if (r.memberName !== r.fileName.slice(0, -4) + (snapshot ? ".rmp" : ".jsonl")
-      || !/^[a-f0-9]{64}$/.test(r.memberSha256 ?? "")) return false;
-  } else if (snapshot) {
-    if (r.format !== "rmp" || typeof r.fileName !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*\.rmp$/.test(r.fileName)) return false;
-  } else if (r.fileName !== undefined && (typeof r.fileName !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*\.ndjson\.gz$/.test(r.fileName))) {
-    return false;
-  }
-  if (r.blockRange && (!height(r.blockRange.firstBlock) || !height(r.blockRange.lastBlock)
-    || r.blockRange.firstBlock > r.blockRange.lastBlock)) return false;
-  if (["raw-book-diffs", "order-statuses", "node-fills-by-block"].includes(r.dataset) && !r.blockRange) return false;
-  if (typeof r.startUtc !== "string" || typeof r.endUtc !== "string") return false;
-  const partition = snapshot && r.format === "rmp" ? String(r.snapshotHeight)
-    : r.startUtc.replaceAll(":", "") + "_" + r.endUtc.replaceAll(":", "");
-  const path = [r.network, r.dataset, r.scope, partition].join("/");
-  // Accept existing catalog links during migration to stable partition URLs.
-  return typeof r.scope === "string" && /^[a-z0-9][a-z0-9-]*$/.test(r.scope)
-    && utc.test(r.startUtc) && utc.test(r.endUtc) && r.startUtc < r.endUtc
-    && height(r.records)
-    && Number.isSafeInteger(r.bytes) && r.bytes > 0 && /^[a-f0-9]{64}$/.test(r.sha256)
-    && (r.coverage === "complete" || r.coverage === "partial") && Array.isArray(r.gaps)
-    && r.gaps.every((g) => g && typeof g.startUtc === "string" && typeof g.endUtc === "string" && typeof g.reason === "string")
-    && typeof r.path === "string" && (r.path === path || r.path.replace(/\/r[1-9]\d*$/, "") === path);
-}
 
 function displayTime(value: string) {
   return value.replace("T", " ").replace(/:00Z$/, "").replace(/Z$/, "");
@@ -132,9 +69,7 @@ export function DownloadCatalog({ locale }: { locale: Locale }) {
   const hour = hourly && /^(?:[01]\d|2[0-3])$/.test(hourParam) ? hourParam : "";
   const day = query.get("day") ?? "";
   const scope = query.get("scope") ?? "";
-  const [releases, setReleases] = useState<Release[] | null>(null);
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { releases, error, retry } = useCatalog();
   const [limit, setLimit] = useState(20);
 
   function update(changes: Record<string, string>) {
@@ -146,29 +81,6 @@ export function DownloadCatalog({ locale }: { locale: Locale }) {
     window.history.replaceState(null, "", url);
     setLimit(20);
   }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function read() {
-      try {
-        const response = await fetch(catalogUrl, { cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw new Error("catalog");
-        const catalog = await response.json();
-        if (catalog?.formatVersion !== 1 || !Array.isArray(catalog.releases)) throw new Error("format");
-        // Older catalogs may also include retired datasets.
-        const active = catalog.releases.filter((r: Release) => !(r?.network === "hypercore" && retired.has(r.dataset)));
-        if (!active.every(validRelease)) throw new Error("release");
-        if (!controller.signal.aborted) {
-          setReleases(active);
-          setError(false);
-        }
-      } catch {
-        if (!controller.signal.aborted) setError(true);
-      }
-    }
-    void read();
-    return () => controller.abort();
-  }, [attempt]);
 
   const selection = (releases ?? []).filter((r) => (!network || r.network === network) && (!dataset || r.dataset === dataset));
   const scopes = Array.from(new Set(selection.map((r) => r.scope))).sort();
@@ -203,7 +115,7 @@ export function DownloadCatalog({ locale }: { locale: Locale }) {
       </div>
       <div className="archive-bar"><h2>{t.published}</h2><Link className="text-link" href={dictionary}>{t.docs}</Link></div>
       {error ? <div className="catalog-state" role="alert"><p>{t.error}</p>
-        <button className="button secondary" onClick={() => {setError(false); setAttempt(attempt + 1);}}>{t.retry}</button></div>
+        <button className="button secondary" onClick={retry}>{t.retry}</button></div>
         : releases === null ? <p className="catalog-state" role="status">{t.loading}</p>
         : matches.length === 0 ? <div className="catalog-state" role="status">
           <FolderOpen size={32} strokeWidth={1.4} aria-hidden="true" />

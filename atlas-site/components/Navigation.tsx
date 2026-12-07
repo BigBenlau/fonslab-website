@@ -26,6 +26,7 @@ export function Navigation({ locale }: { locale: Locale }) {
     { href: root + "#catalog", title: t.range },
     { href: root + "#about", title: t.about },
     { href: root + "docs/", title: t.docs },
+    { href: root + "guide/", title: t.guide },
   ];
 
   return (

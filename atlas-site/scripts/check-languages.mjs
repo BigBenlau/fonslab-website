@@ -30,7 +30,7 @@ for (const d of datasets) {
   const id = d.network + "-" + d.id;
   assert(!ids.has(id), "Duplicate dataset " + id);
   ids.add(id);
-  for (const key of ["priority", "unit", "fields", "key", "storage", "check"]) {
+  for (const key of ["priority", "unit", "fields", "key", "storage", "check", "summary"]) {
     checkPair(id + "." + key, d[key]);
   }
 }
@@ -41,21 +41,29 @@ if (process.argv.includes("--built")) {
     const home = output(prefix, "");
     const docs = output(prefix, "docs");
     const data = output(prefix, "data");
+    const guide = output(prefix, "guide");
     const alternate = prefix === "" ? "/zh/" : "/";
-    for (const [route, page] of [["", home], ["docs/", docs], ["data/", data]]) {
+    for (const [route, page] of [["", home], ["docs/", docs], ["data/", data], ["guide/", guide]]) {
       assert(page.includes('<html lang="' + lang + '"'), "Unexpected HTML language " + lang);
       const selector = page.match(/<a [^>]*class="language-switch"[^>]*>/)?.[0];
       assert(selector?.includes('href="' + alternate + route + '"'), "Wrong language destination on " + lang + route);
     }
     for (const d of datasets) {
       const id = d.network + "-" + d.id;
+      assert(guide.includes('href="/' + prefix + 'data/?network=' + d.network + '&dataset=' + d.id + '"'), "Missing guide link " + id);
       assert(home.includes('href="/' + prefix + 'docs/#' + id + '"'), "Missing homepage link " + id);
       assert(docs.includes('id="' + id + '"'), "Missing data dictionary entry " + id);
       assert(docs.includes('href="/' + prefix + 'data/?network=' + d.network + '&dataset=' + d.id + '"'), "Missing download link " + id);
+    }
+    for (const page of [home, docs, data]) {
+      assert(page.includes('href="/' + prefix + 'guide/"'), "Missing guide entry on " + lang);
+    }
+    for (const section of ["datasets", "browser", "terminal", "verify", "catalog"]) {
+      assert(guide.includes('id="' + section + '"') && guide.includes('href="#' + section + '"'), "Missing guide chapter " + section);
     }
     assert(data.includes('href="/' + prefix + 'docs/#replay"'), "Missing replay link");
   }
 }
 
 console.log("Verified Chinese and English copy for " + ids.size + " datasets" +
-  (process.argv.includes("--built") ? " and all six static pages." : "."));
+  (process.argv.includes("--built") ? " and all eight static pages." : "."));

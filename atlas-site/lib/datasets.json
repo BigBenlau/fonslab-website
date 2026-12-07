@@ -26,6 +26,10 @@
     "check": {
       "zh": "核對 chain ID 1、首末高度、連續父雜湊與 finalized 錨點。逐塊核對有序交易清單，保留零交易區塊。",
       "en": "Check chain ID 1, height boundaries, parent hashes and the finalized checkpoint. Verify the ordered transaction hashes and include empty blocks."
+    },
+    "summary": {
+      "zh": "區塊時間、高度及有序交易雜湊。",
+      "en": "Block times, heights and ordered transaction hashes."
     }
   },
   {
@@ -55,6 +59,10 @@
     "check": {
       "zh": "按 transactionIndex 與區塊交易雜湊逐一比對。保留建立合約時的空 to，以及交易類型特有的欄位。",
       "en": "Match each hash to the block’s transaction list by transactionIndex. Retain a null to field for contract creation and preserve type-specific fields."
+    },
+    "summary": {
+      "zh": "交易雙方、金額、輸入資料和費率欄位。",
+      "en": "Senders, recipients, values, input data and fee parameters."
     }
   },
   {
@@ -84,6 +92,10 @@
     "check": {
       "zh": "每筆交易對應一份收據。每塊最後一份收據的 cumulativeGasUsed 應與區塊 gasUsed 相符。Byzantium 前保留 root，之後依 status 判定結果。",
       "en": "Check one receipt per transaction. The last receipt’s cumulativeGasUsed must equal the block’s gasUsed. Preserve root before Byzantium and use status thereafter."
+    },
+    "summary": {
+      "zh": "執行結果、實際 gas 用量及原始 logs[]。",
+      "en": "Execution results, gas used and original logs[]."
     }
   },
   {
@@ -113,6 +125,10 @@
     "check": {
       "zh": "逐筆比對收據事件的地址、topics、data 及順序。各收據的事件筆數之和應等於分區日誌筆數。",
       "en": "Match address, topics, data and order against the receipt. Sum the log counts across receipts and compare with the partition total."
+    },
+    "summary": {
+      "zh": "從收據攤平的事件。未獨立上架時可讀取收據的 logs[]。",
+      "en": "Flattened events. Use logs[] in receipts if this extract is unavailable."
     }
   },
   {
@@ -142,6 +158,10 @@
     "check": {
       "zh": "比對來源校驗碼，在相容節點工具上解出 L4 快照，再核對高度、逐筆掛單及剩餘量。",
       "en": "Verify the source checksum. Extract the L4 snapshot with compatible node tooling and check the height, resting orders and remaining sizes."
+    },
+    "summary": {
+      "zh": "原生 .rmp 鏈狀態，供匯出 L4 起始快照。",
+      "en": "Native .rmp state for extracting an initial L4 snapshot."
     }
   },
   {
@@ -171,6 +191,10 @@
     "check": {
       "zh": "檢查缺塊、重複新增、未知訂單和更新前數量。若有差異，回到最近可驗證的快照重新對齊。",
       "en": "Check for missing blocks, duplicate inserts, unknown orders and size mismatches. Resynchronize from a verified checkpoint if the state diverges."
+    },
+    "summary": {
+      "zh": "逐筆掛單的新增、數量更新及移除。",
+      "en": "Individual order additions, size changes and removals."
     }
   },
   {
@@ -200,6 +224,10 @@
     "check": {
       "zh": "比對訂單方向、價格、狀態及移除原因。只將實際進入訂單簿的訂單列作掛單。",
       "en": "Check side, price, status and removal reason. Track only orders that actually enter the resting book."
+    },
+    "summary": {
+      "zh": "訂單屬性與開單、成交、取消等狀態變化。",
+      "en": "Order attributes and lifecycle events, including fills and cancellations."
     }
   },
   {
@@ -229,6 +257,10 @@
     "check": {
       "zh": "核對成交價、數量和費用幣別。統計市場成交量時，每筆撮合只計一次。訂單簿剩餘量依 Raw Book Diffs 更新，避免重複扣量。",
       "en": "Verify execution price, size and fee currency. Count each match once for market volume. Update resting sizes from Raw Book Diffs to avoid deducting a fill twice."
+    },
+    "summary": {
+      "zh": "按區塊分組的帳戶成交回報，保留 [user, fill] 配對。",
+      "en": "Account fills grouped by block, preserving [user, fill] pairs."
     }
   }
 ]

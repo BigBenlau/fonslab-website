@@ -4,13 +4,13 @@ import { Navigation, Wordmark } from "./Navigation";
 import { basePath, labels, type Locale } from "@/lib/i18n";
 import "@/app/globals.css";
 
-export function pageMetadata(locale: Locale, page: "home" | "docs" | "data"): Metadata {
+export function pageMetadata(locale: Locale, page: "home" | "docs" | "data" | "guide"): Metadata {
   const t = labels(locale);
   const suffix = page === "home" ? "" : page + "/";
-  const title = page === "docs" ? t.docs : t.downloadTitle;
+  const title = page === "guide" ? t.guide : page === "docs" ? t.docs : t.downloadTitle;
   return {
     title: page === "home" ? t.siteTitle : title + " · Atlas Finance AI",
-    description: page === "data" ? t.downloadIntro : t.description,
+    description: page === "guide" ? t.guideIntro : page === "data" ? t.downloadIntro : t.description,
     icons: { icon: "/favicon.svg" },
     alternates: { languages: { en: "/" + suffix, "zh-Hant": "/zh/" + suffix, "x-default": "/" + suffix } },
   };
@@ -30,6 +30,7 @@ export function SiteLayout({ locale, children }: { locale: Locale; children: Rea
             <Link className="brand-link" href={root} aria-label={t.home}><Wordmark /></Link>
             <span>{t.tagline}</span>
             <Link href={root + "docs/"}>{t.docs}</Link>
+            <Link href={root + "guide/"}>{t.guide}</Link>
             <Link href={root + "#about"}>{t.about}</Link>
           </div>
         </footer>

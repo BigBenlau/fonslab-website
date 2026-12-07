@@ -450,5 +450,153 @@
   "memberHash": {
     "zh": "原檔 SHA-256",
     "en": "File SHA-256"
+  },
+  "guide": {
+    "zh": "下載指南",
+    "en": "Download guide"
+  },
+  "guideIntro": {
+    "zh": "選擇 Ethereum 的每日資料或 HyperCore 的每小時資料。每個 ZIP 只含一項資料集，可用瀏覽器或命令列下載，再以 SHA-256 驗證。",
+    "en": "Choose daily Ethereum data or hourly HyperCore data. Download one dataset per ZIP in your browser or terminal, then verify it with SHA-256."
+  },
+  "guideChoose": {
+    "zh": "選擇資料集",
+    "en": "Choose a dataset"
+  },
+  "guideBrowser": {
+    "zh": "用瀏覽器下載",
+    "en": "In your browser"
+  },
+  "guideShell": {
+    "zh": "用命令列下載",
+    "en": "From the terminal"
+  },
+  "guideVerify": {
+    "zh": "核對並解壓縮",
+    "en": "Verify and extract"
+  },
+  "guideCatalog": {
+    "zh": "讀取下載清單",
+    "en": "Read the catalog"
+  },
+  "guideDaily": {
+    "zh": "每日 · UTC",
+    "en": "Daily · UTC"
+  },
+  "guideHourly": {
+    "zh": "每小時 · UTC",
+    "en": "Hourly · UTC"
+  },
+  "guideWaiting": {
+    "zh": "首批檔案仍在整理中。下方可先查看各項資料的用途，檔案上架後會顯示可下載數量。",
+    "en": "The first files are being prepared. Explore the datasets below. File counts will appear here as each dataset is published."
+  },
+  "guideChooseHint": {
+    "zh": "點選資料集可查看已發佈的時段。檔案數包含有缺口的時段，下載前請查看涵蓋狀態。",
+    "en": "Select a dataset to see its published time windows. Counts include files with gaps, so check coverage before downloading."
+  },
+  "guideUnavailable": {
+    "zh": "尚未上架",
+    "en": "No files yet"
+  },
+  "guideL4": {
+    "zh": "重建 L4 訂單簿時，先選目標高度之前或同一高度的 ABCI State，再從 snapshotHeight + 1 依序補齊 Raw Book Diffs 和 Order Status。Node Fills by Block 用於核對成交，避免重複扣減掛單量。",
+    "en": "For L4 replay, choose an ABCI State at or before your target height. From snapshotHeight + 1, include every intervening Raw Book Diffs and Order Status block. Use Node Fills by Block to reconcile executions without subtracting fills twice."
+  },
+  "guidePick": {
+    "zh": "選擇資料集和時段",
+    "en": "Select a dataset and time window"
+  },
+  "guidePickText": {
+    "zh": "從上方點選資料集，選擇市場或分區，再指定 UTC 日期。HyperCore 還可選小時。例如 09:00 涵蓋 09:00 至 10:00，結束時間不計入。",
+    "en": "Follow a dataset link above, choose a market or partition, then select a UTC date. For HyperCore, choose an hour too. For example, 09:00 covers 09:00 up to but excluding 10:00."
+  },
+  "guideInspect": {
+    "zh": "確認檔案涵蓋範圍",
+    "en": "Check coverage"
+  },
+  "guideInspectText": {
+    "zh": "核對時段、區塊高度和檔案大小。展開「來源、校驗碼與缺口」查看缺漏時段。需要連續重播時，請選「涵蓋完整」的檔案並確認相鄰高度連續。",
+    "en": "Review the time window, block heights and file size. Expand “Source, checksum and gaps” to inspect missing intervals. For uninterrupted replay, choose “Complete” files and check that adjacent height ranges are contiguous."
+  },
+  "guideSave": {
+    "zh": "儲存 ZIP 和校驗碼",
+    "en": "Save the ZIP and checksum"
+  },
+  "guideSaveText": {
+    "zh": "按「下載 ZIP」儲存該檔案。按「查看發佈清單」開啟外部 manifest.json，記下 sha256 和 memberSha256。找不到檔案時，先清除篩選，再核對 UTC 時段及上架狀態。",
+    "en": "Select “Download ZIP” to save just that file. Open “View manifest” for the external manifest.json and record sha256 and memberSha256. If nothing matches, clear the filters and check the UTC window and publication status."
+  },
+  "guideCurl": {
+    "zh": "在空白資料夾中使用 curl。Windows PowerShell 使用者請將 curl 換成 curl.exe。要下載指定時段，請在下載目錄對「下載 ZIP」按右鍵，複製連結網址，替換下方的 ZIP_URL 並保留引號。",
+    "en": "Run curl in an empty folder. In Windows PowerShell, use curl.exe in place of curl. To download a specific window, right-click “Download ZIP” in the catalog, copy the link address and replace ZIP_URL below, keeping the quotes."
+  },
+  "guideLatest": {
+    "zh": "使用最新一份涵蓋完整的 ZIP",
+    "en": "Use the latest complete ZIP"
+  },
+  "guideCustom": {
+    "zh": "貼入自選時段的網址",
+    "en": "Use a URL from the catalog"
+  },
+  "guideLive": {
+    "zh": "選取已上架的資料集，可直接複製其最新完整 ZIP 的指令。請先確認分區和 UTC 時段。",
+    "en": "Choose a published dataset for a ready-to-copy command for its latest complete ZIP. Confirm the partition and UTC window first."
+  },
+  "guideVerifyText": {
+    "zh": "先用作業系統對應的指令計算 ZIP 的 SHA-256，與下載頁或外部 manifest.json 的 sha256 比對，英文字母不分大小寫。以下以 atlas.zip 為例，若從瀏覽器下載，請換成實際檔名。",
+    "en": "Compute the SHA-256 of the ZIP with the command for your system. Compare it with sha256 on the download page or in the external manifest.json, ignoring letter case. Replace atlas.zip with the actual filename if you used a browser."
+  },
+  "guideMismatch": {
+    "zh": "若校驗碼不同，先停止解壓，重新整理清單並再次下載。檔案更正後，網址可以相同，校驗碼會更新。",
+    "en": "If the checksums differ, stop before extraction. Refresh the catalog and download again. A corrected file can have a new checksum at the same URL."
+  },
+  "guideExtract": {
+    "zh": "解壓後核對資料檔",
+    "en": "Check the extracted data file"
+  },
+  "guideExtractText": {
+    "zh": "使用支援 ZIP64 的解壓工具，或在 macOS、Linux 執行下列指令。包內有 manifest.json 和一份資料檔。對 memberName 指定的檔案再次執行上方雜湊指令，將結果與 memberSha256 比對。",
+    "en": "Use a ZIP64 extractor or run the following on macOS or Linux. The archive contains manifest.json and one data file. Run the hash command again on the file named by memberName and compare the result with memberSha256."
+  },
+  "guideReadText": {
+    "zh": "JSONL 採 UTF-8 編碼，每行一個 JSON 物件。HyperCore 事件每行一個區塊，events 可能為空。ABCI State 的 .rmp 是二進位狀態檔，請用相容的節點工具讀取。",
+    "en": "Read UTF-8 JSONL one JSON object at a time. Each HyperCore event line represents a block and may contain an empty events array. Open the binary ABCI State .rmp with compatible node tooling."
+  },
+  "guideIndexText": {
+    "zh": "自動下載時先讀取 catalog.json 的 releases 陣列。按 network、dataset、scope、startUtc 和 endUtc 選取一筆，並檢查 coverage 和 gaps。時間含起點、不含終點。",
+    "en": "For automated downloads, read the releases array in catalog.json. Match network, dataset, scope, startUtc and endUtc, then check coverage and gaps. Each window includes its start and excludes its end."
+  },
+  "guideUrlText": {
+    "zh": "以 catalog.json 所在目錄為基準，從選中的紀錄組合相對路徑。請沿用清單內的檔名和路徑。",
+    "en": "Resolve these relative paths against the directory containing catalog.json. Use the exact path and fileName from the selected entry."
+  },
+  "guideCopy": {
+    "zh": "複製指令",
+    "en": "Copy command"
+  },
+  "guideCopied": {
+    "zh": "已複製",
+    "en": "Copied"
+  },
+  "guideCopyFail": {
+    "zh": "請手動選取並複製指令",
+    "en": "Select the command and copy it manually"
+  },
+  "guideSize": {
+    "zh": "下載前可用 bytes 估算所需空間。records 代表資料筆數，HyperCore 事件檔則代表區塊行數。",
+    "en": "Use bytes to check the download size. The records field counts data rows, which are blocks for HyperCore event files."
+  },
+  "guideOneFile": {
+    "zh": "1 份檔案",
+    "en": "1 file"
+  },
+  "guideManyFiles": {
+    "zh": "{count} 份檔案",
+    "en": "{count} files"
+  },
+  "guideExample": {
+    "zh": "例如，將上方清單另存為 catalog.json。在已安裝 jq 的 macOS 或 Linux 終端執行以下指令，可列出涵蓋完整的 Ethereum 收據 ZIP。每行依序為 UTC 起點、相對路徑和 SHA-256。若尚無符合的檔案，結果為空。",
+    "en": "Save the catalog above as catalog.json. On macOS or Linux with jq installed, run this command to list complete Ethereum receipts ZIP files. Each line shows the UTC start, relative path and SHA-256. No output means there are no matching files."
   }
 }

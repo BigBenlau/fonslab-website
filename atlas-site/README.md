@@ -13,13 +13,16 @@
 | `/`、`/#about` | `/zh/`、`/zh/#about` | 公司、研究及團隊 | [Home](components/Home.tsx) |
 | `/#catalog` | `/zh/#catalog` | Ethereum 及 HyperCore 資料範圍 | [Home](components/Home.tsx) |
 | `/docs/` | `/zh/docs/` | 資料字典及 L4 重建指南 | [Handbook](components/Handbook.tsx) |
+| `/guide/` | `/zh/guide/` | 下載指南、可用檔案數、命令列與校驗步驟 | [DownloadGuide](components/DownloadGuide.tsx) |
 | `/data/` | `/zh/data/` | 下載篩選、發佈清單及檔案 | [DataPage](components/DataPage.tsx)、[DownloadCatalog](components/DownloadCatalog.tsx) |
+
+下載指南和下載頁共用 [useCatalog](lib/useCatalog.ts)，開啟頁面時讀取同一份清單。指南按資料集列出檔案數，命令列選單只列出各資料集及分區最新、涵蓋完整且沒有已知缺口的 ZIP。若要下載其他時段，請從下載目錄複製對應的 ZIP 連結。
 
 ### 雙語維護
 
 網站文案位於 [copy.json](lib/copy.json)，兩種語言共用 [datasets.json](lib/datasets.json) 的英文檔名、資料集識別與順序。每次改動同時更新每項的 `zh` 和 `en`，逐段核對範圍、數值、單位、狀態及連結。原始清單中的來源、時間約定與缺口原因按發佈者提供的文字呈現。導覽列的語言按鈕保留網址查詢條件與章節。
 
-在 `atlas-site/` 執行 `npm run check:languages` 檢查成對欄位和技術用語。執行 `npm run build` 時自動執行這項檢查，並核對六個靜態頁面的語言、切換按鈕、字典錨點與下載連結。發佈前仍需人工比對兩版語意。
+在 `atlas-site/` 執行 `npm run check:languages` 檢查成對欄位和技術用語。執行 `npm run build` 時自動執行這項檢查，並核對八個靜態頁面的語言、切換按鈕、字典錨點與下載連結。發佈前仍需人工比對兩版語意。
 
 ### 連接自建資料儲存空間
 
