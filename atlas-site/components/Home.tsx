@@ -31,7 +31,7 @@ export function Home({ locale }: { locale: Locale }) {
       <div className="fact-band">
         <dl className="facts wrap">
           <div><dt>{t.coverage}</dt><dd>Ethereum · HyperCore</dd></div>
-          <div><dt>{t.formats}</dt><dd>.rmp · NDJSON.gz</dd></div>
+          <div><dt>{t.formats}</dt><dd>ZIP · JSONL / .rmp</dd></div>
           <div><dt>{t.access}</dt><dd>{t.partitions}</dd></div>
         </dl>
       </div>

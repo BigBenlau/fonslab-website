@@ -1,4 +1,4 @@
-"""Check and publish NDJSON.gz partitions and native HyperCore state snapshots."""
+"""Publish an independent daily or hourly ZIP for one Atlas dataset."""
 
 import argparse
 import fcntl
@@ -7,12 +7,12 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
+import zipfile
 import zlib
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -58,7 +58,13 @@ def validate(meta):
     require((meta["network"], meta["dataset"]) in SERIES | RETIRED, "資料集未收錄於字典")
     require(meta["kind"] in KINDS[meta["dataset"]], "來源類型與資料集不符")
     require(isinstance(meta["scope"], str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", meta["scope"]), "scope 須使用小寫英文、數字或連字號")
-    require(utc(meta["startUtc"]) < utc(meta["endUtc"]), "分區的結束時間必須晚於起點")
+    start, end = utc(meta["startUtc"]), utc(meta["endUtc"])
+    if meta["network"] == "ethereum":
+        require(start.time() == datetime.min.time() and end - start == timedelta(days=1),
+                "Ethereum 分區須為完整 UTC 日，從 00:00 到次日 00:00")
+    else:
+        require(start.minute == start.second == 0 and end - start == timedelta(hours=1),
+                "HyperCore 分區須為一個 UTC 整點小時")
     require(positive_integer(meta["revision"], 1) and positive_integer(meta["expectedRecords"]), "修訂號或預期筆數無效")
     require(all(nonempty(meta[k]) for k in ("source", "schemaVersion", "timeConvention")), "來源、格式版本與時間約定必須填寫")
     if "expectedSha256" in meta:
@@ -111,14 +117,15 @@ def read_json(path):
 
 
 def data_filename(meta):
-    dataset, revision = meta["dataset"], meta["revision"]
-    if dataset == "abci-state":
-        return f"hypercore-abci-state-{meta['scope']}-{meta['snapshotHeight']}-r{revision}.rmp"
+    day = meta["startUtc"][:10]
     if meta["network"] == "ethereum":
-        chain = meta["chain"]
-        return f"ethereum-mainnet-{dataset}-{chain['firstBlock']}-{chain['lastBlock']}-r{revision}.ndjson.gz"
-    start, end = (meta[key].replace("-", "").replace(":", "") for key in ("startUtc", "endUtc"))
-    return f"hypercore-{dataset}-{meta['scope']}-{start}-{end}-r{revision}.ndjson.gz"
+        stem = f"ethereum-mainnet-{meta['dataset']}-{day}"
+    else:
+        hour = meta["startUtc"][11:13]
+        stem = f"hypercore-{meta['dataset']}-{meta['scope']}-{day}T{hour}Z"
+        if meta["dataset"] == "abci-state":
+            stem += f"-h{meta['snapshotHeight']}"
+    return f"{stem}-r{meta['revision']}.zip"
 
 
 def check_batch(row, dataset, bounds, previous, complete):
@@ -155,51 +162,123 @@ def check_batch(row, dataset, bounds, previous, complete):
     return block
 
 
-def inspect_rows(raw, meta):
+def check_partition(row, meta, index):
+    """Check source times and heights where the native record carries them."""
+    chain = meta.get("chain")
+    if chain:
+        field = "number" if meta["dataset"] == "blocks" else "blockNumber"
+        value = row.get(field)
+        if isinstance(value, str):
+            value = int(value, 16 if value.startswith("0x") else 10)
+        require(positive_integer(value) and chain["firstBlock"] <= value <= chain["lastBlock"],
+                "Ethereum 高度超出分區")
+        if field == "number":
+            if meta["coverage"] == "complete":
+                require(value == chain["firstBlock"] + index - 1, "完整區塊檔案須按高度連續排列")
+            require(isinstance(row.get("transactions"), list)
+                    and all(isinstance(tx, str) for tx in row["transactions"]),
+                    "區塊的 transactions 須為有序交易雜湊陣列")
+            stamp = row.get("timestamp")
+            if isinstance(stamp, str):
+                stamp = int(stamp, 16 if stamp.startswith("0x") else 10)
+            require(positive_integer(stamp) and stamp < 253402300800, "無效的區塊時間")
+            date = datetime.fromtimestamp(stamp, timezone.utc).date().isoformat()
+            require(date == meta["startUtc"][:10], "區塊時間超出 UTC 日")
+        elif meta["dataset"] == "transactions":
+            require(nonempty(row.get("hash")) and "logs" not in row, "交易須有 hash，且不可混入收據")
+        elif meta["dataset"] == "receipts":
+            require(nonempty(row.get("transactionHash")) and isinstance(row.get("logs"), list),
+                    "收據須有 transactionHash 和 logs 陣列")
+    elif meta["dataset"] in BLOCK_STREAMS:
+        stamp = row.get("block_time")
+        require(nonempty(stamp) and len(stamp) >= 19, "缺少完整的 block_time")
+        # Older Python versions only parse 3 or 6 fractional digits. Use whole
+        # seconds for hour selection and write the original timestamp unchanged.
+        whole = re.sub(r"(?<=:\d\d)\.\d+", "", stamp)
+        instant = datetime.fromisoformat(whole.replace("Z", "+00:00"))
+        if instant.tzinfo is not None:
+            instant = instant.astimezone(timezone.utc)
+        require(instant.strftime("%Y-%m-%dT%H") == meta["startUtc"][:13], "block_time 超出 UTC 小時")
+
+
+def checked_lines(stream, meta):
     bounds = meta.get("blockRange")
-    complete = meta["coverage"] == "complete"
     previous = bounds["firstBlock"] - 1 if bounds else None
-    records = 0
-    with gzip.GzipFile(fileobj=raw) as stream:
-        for records, line in enumerate(stream, 1):
-            try:
-                row = json.loads(line.decode("utf-8"), parse_constant=reject_constant)
-            except (UnicodeError, ValueError) as exc:
-                raise ValueError(f"第 {records} 行的 UTF-8 或 JSON 格式有誤") from exc
-            pair = meta["dataset"] == "fills" and isinstance(row, list) and len(row) == 2 and isinstance(row[0], str) and isinstance(row[1], dict)
-            require(isinstance(row, dict) or pair, f"第 {records} 行須為紀錄物件或帳戶成交回報配對")
-            if bounds:
-                previous = check_batch(row, meta["dataset"], bounds, previous, complete)
+    complete = meta["coverage"] == "complete"
+    for index, line in enumerate(stream, 1):
+        try:
+            row = json.loads(line.decode("utf-8"), parse_constant=reject_constant)
+        except (UnicodeError, ValueError) as exc:
+            raise ValueError(f"第 {index} 行的 UTF-8 或 JSON 格式有誤") from exc
+        pair = meta["dataset"] == "fills" and isinstance(row, list) and len(row) == 2 and isinstance(row[0], str) and isinstance(row[1], dict)
+        require(isinstance(row, dict) or pair, f"第 {index} 行須為紀錄物件或帳戶成交回報配對")
+        check_partition(row, meta, index)
+        if bounds:
+            previous = check_batch(row, meta["dataset"], bounds, previous, complete)
+        yield line
     if bounds and complete:
         require(previous == bounds["lastBlock"], "完整事件檔案未涵蓋最後區塊")
-    return records
+
+
+def sha256(stream):
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
+def zip_member(name):
+    # Fixed timestamps make retries byte-identical.
+    member = zipfile.ZipInfo(name)
+    member.compress_type = zipfile.ZIP_DEFLATED
+    return member
+
+
+def make_zip(path, meta, target):
+    validate(meta)
+    snapshot = meta["dataset"] == "abci-state"
+    name = data_filename(meta)
+    member = name[:-4] + (".rmp" if snapshot else ".jsonl")
+    payload_hash = hashlib.sha256()
+    count = 0
+    public = {k: v for k, v in meta.items() if k not in ("expectedRecords", "expectedSha256")}
+    with path.open("rb") as raw, zipfile.ZipFile(target, "w", allowZip64=True) as output:
+        header = raw.read(2)
+        raw.seek(0)
+        compressed = header == b"\x1f\x8b"
+        if snapshot:
+            require(path.suffix == ".rmp" and header and not compressed, "請提供原始 .rmp 快照")
+        elif not compressed:
+            require(path.suffix == ".jsonl", "請提供 UTF-8 .jsonl 或舊版 gzip 資料")
+        if compressed and "expectedSha256" in meta:
+            require(sha256(raw) == meta["expectedSha256"], "來源 gzip 的 SHA-256 與預期值不符")
+            raw.seek(0)
+        source = gzip.GzipFile(fileobj=raw, mode="rb") if compressed else raw
+        with source, output.open(zip_member(member), "w", force_zip64=True) as dest:
+            chunks = iter(lambda: source.read(1024 * 1024), b"") if snapshot else checked_lines(source, meta)
+            for chunk in chunks:
+                payload_hash.update(chunk)
+                dest.write(chunk)
+                if not snapshot:
+                    count += 1
+        records = 1 if snapshot else count
+        require(records == meta["expectedRecords"], f"實際 {records} 筆，來源核對值為 {meta['expectedRecords']} 筆")
+        if not compressed and "expectedSha256" in meta:
+            require(payload_hash.hexdigest() == meta["expectedSha256"], "來源 SHA-256 與預期值不符")
+        public.update(records=records, memberName=member, memberSha256=payload_hash.hexdigest(),
+                      memberBytes=output.getinfo(member).file_size, compression="DEFLATE")
+        # The inner manifest covers the member. The external one also covers the final ZIP.
+        output.writestr(zip_member("manifest.json"), json.dumps(public, ensure_ascii=False, sort_keys=True, indent=2))
+    size = target.tell()
+    target.seek(0)
+    window = meta["startUtc"].replace(":", "") + "_" + meta["endUtc"].replace(":", "")
+    relative = "/".join((meta["network"], meta["dataset"], meta["scope"], window, "r" + str(meta["revision"])))
+    return dict(public, bytes=size, sha256=sha256(target), path=relative, fileName=name, format="zip")
 
 
 def inspect_file(path, meta):
-    validate(meta)
-    digest = hashlib.sha256()
-    size = 0
-    snapshot = meta["dataset"] == "abci-state"
-    with path.open("rb") as raw:
-        header = raw.read(2)
-        if snapshot:
-            require(path.suffix == ".rmp" and header and header != b"\x1f\x8b", "請提供原始 .rmp 快照")
-        else:
-            require(header == b"\x1f\x8b", "檔案必須是 gzip 格式")
-        raw.seek(0)
-        for chunk in iter(lambda: raw.read(1024 * 1024), b""):
-            digest.update(chunk)
-            size += len(chunk)
-        raw.seek(0)
-        records = 1 if snapshot else inspect_rows(raw, meta)
-    require(records == meta["expectedRecords"], f"實際 {records} 筆，來源核對值為 {meta['expectedRecords']} 筆")
-    checksum = digest.hexdigest()
-    require("expectedSha256" not in meta or checksum == meta["expectedSha256"], "SHA-256 與預期值不符")
-    public = {k: v for k, v in meta.items() if k not in ("expectedRecords", "expectedSha256")}
-    window = str(meta["snapshotHeight"]) if snapshot else meta["startUtc"].replace(":", "") + "_" + meta["endUtc"].replace(":", "")
-    relative = "/".join((meta["network"], meta["dataset"], meta["scope"], window, "r" + str(meta["revision"])))
-    return dict(public, records=records, bytes=size, sha256=checksum, path=relative,
-                fileName=data_filename(meta), format="rmp" if snapshot else "ndjson.gz")
+    with tempfile.TemporaryFile() as target:
+        return make_zip(path, meta, target)
 
 
 def write_json(path, data):
@@ -247,15 +326,13 @@ def initialize(store):
 def publish(store, path, meta):
     validate(meta)
     require((meta["network"], meta["dataset"]) in SERIES, "此舊版資料集已停止發佈")
-    if meta["dataset"] == "abci-state":
-        require(path.suffix == ".rmp", "請提供原始 .rmp 快照")
     store.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".incoming-", dir=store) as tmp:
         package = Path(tmp) / "package"
         package.mkdir()
         data = package / data_filename(meta)
-        shutil.copyfile(path, data)
-        info = inspect_file(data, meta)
+        with data.open("w+b") as target:
+            info = make_zip(path, meta, target)
         with store_lock(store) as published:
             catalog = read_catalog(published)
             others = []
@@ -265,11 +342,9 @@ def publish(store, path, meta):
                 if not same_series:
                     others.append(entry)
                     continue
-                if info["dataset"] == "abci-state":
-                    if entry["snapshotHeight"] == info["snapshotHeight"]:
-                        current = entry
-                    else:
-                        others.append(entry)
+                if entry.get("format") == "rmp":
+                    # Legacy snapshots were keyed by height, not by UTC hour.
+                    others.append(entry)
                 elif entry["startUtc"] == info["startUtc"] and entry["endUtc"] == info["endUtc"]:
                     current = entry
                 else:
@@ -278,11 +353,15 @@ def publish(store, path, meta):
             destination = published / info["path"]
             if destination.exists():
                 saved = read_json(destination / "manifest.json")
-                # Older immutable manifests used the fixed data.ndjson.gz path.
-                comparable = dict(info)
-                if "fileName" not in saved:
-                    comparable.pop("fileName")
-                require({k: v for k, v in saved.items() if k != "publishedAt"} == comparable, "同一修訂已存在，更新內容或描述請遞增修訂號")
+                if saved.get("format") == "ndjson.gz":
+                    # A prior gzip publication is immutable. An exact retry returns it.
+                    with path.open("rb") as original:
+                        require(sha256(original) == saved["sha256"], "改用 ZIP 請遞增修訂號")
+                    require(all(saved.get(k) == v for k, v in meta.items() if k not in ("expectedSha256", "expectedRecords")),
+                            "同一修訂已存在，更新描述請遞增修訂號")
+                else:
+                    require({k: v for k, v in saved.items() if k != "publishedAt"} == info,
+                            "同一修訂已存在，更新內容或描述請遞增修訂號")
                 require((destination / saved.get("fileName", "data.ndjson.gz")).is_file(), "既有發佈缺少資料檔案")
                 info = saved
                 if current and current["revision"] >= info["revision"]:
@@ -290,9 +369,6 @@ def publish(store, path, meta):
             else:
                 require(current is None or current["revision"] < info["revision"], "修訂號必須遞增")
                 info["publishedAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                # Existing readers of catalog format v1 append this basename.
-                if info["format"] == "ndjson.gz":
-                    os.link(data, package / "data.ndjson.gz")
                 write_json(package / "manifest.json", info)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 os.rename(package, destination)

@@ -8,7 +8,7 @@ const datasets = JSON.parse(read("lib/datasets.json"));
 const concepts = [
   "Ethereum", "HyperCore", "Hyperliquid", "L4", "ABCI State", "Raw Book Diffs",
   "Order Status", "Node Fills by Block", "node_fills_by_block", "[user, fill]", "Transaction Receipts",
-  "SHA-256", "UTC", "NDJSON", ".rmp", "compute-l4-snapshots",
+  "SHA-256", "UTC", "JSONL", "ZIP", "DEFLATE", "UTF-8", ".rmp", "compute-l4-snapshots",
   "block_number", "snapshotHeight", "raw_book_diff", "update.origSz", "update.newSz",
   "transactionIndex", "blockHash", "manifest.json", "DeFi",
 ];

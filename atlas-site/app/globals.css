@@ -812,6 +812,12 @@ button:disabled {
   background: var(--cream);
   border-block: 1px solid var(--line);
 }
+@media (min-width: 1050px) {
+  .archive-filters.hourly { grid-template-columns: 1.18fr 1.3fr 1fr 1fr .8fr; }
+}
+@media (min-width: 851px) and (max-width: 1049px) {
+  .archive-filters.hourly { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .archive-filters label {
   min-width: 0;
   font-size: .9rem;

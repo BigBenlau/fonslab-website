@@ -4,6 +4,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
@@ -20,6 +21,8 @@ def descriptor(**updates):
         "timeConvention": "UTC", "kind": "native", "coverage": "complete", "gaps": [],
         "expectedRecords": 1,
     }
+    if updates.get("network") == "ethereum":
+        meta["endUtc"] = "2025-01-02T00:00:00Z"
     meta.update(updates)
     if meta["dataset"] == "node-fills-by-block":
         meta.setdefault("blockRange", {"firstBlock": 101, "lastBlock": 101})
@@ -45,13 +48,30 @@ class ArchiveTests(unittest.TestCase):
     def catalog(self):
         return archive.read_catalog(self.store / "published")["releases"]
 
+    def read_member(self, info):
+        data = self.store / "published" / info["path"] / info["fileName"]
+        self.assertEqual(info["sha256"], hashlib.sha256(data.read_bytes()).hexdigest())
+        self.assertEqual(info["bytes"], data.stat().st_size)
+        with zipfile.ZipFile(data) as package:
+            self.assertEqual(package.namelist(), [info["memberName"], "manifest.json"])
+            self.assertIsNone(package.testzip())
+            self.assertTrue(all(item.compress_type == zipfile.ZIP_DEFLATED for item in package.infolist()))
+            payload = package.read(info["memberName"])
+            manifest = json.loads(package.read("manifest.json"))
+            self.assertEqual(manifest["dataset"], info["dataset"])
+            self.assertEqual(manifest["memberSha256"], hashlib.sha256(payload).hexdigest())
+            self.assertEqual(manifest["memberBytes"], len(payload))
+            self.assertEqual(manifest["memberSha256"], info["memberSha256"])
+            return payload
+
     def test_bytes_immutable_versions_and_retries(self):
         info = archive.publish(self.store, self.file, descriptor())
         folder = self.store / "published" / info["path"]
-        self.assertEqual(info["fileName"], "hypercore-node-fills-by-block-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz")
-        self.assertEqual((folder / info["fileName"]).read_bytes(), self.file.read_bytes())
-        self.assertTrue((folder / "data.ndjson.gz").samefile(folder / info["fileName"]))
-        self.assertEqual(info["sha256"], hashlib.sha256(self.file.read_bytes()).hexdigest())
+        self.assertEqual(info["fileName"], "hypercore-node-fills-by-block-perp-btc-2025-01-01T00Z-r1.zip")
+        self.assertEqual(self.read_member(info), gzip.decompress(self.file.read_bytes()))
+        self.assertEqual(info["format"], "zip")
+        self.assertTrue(info["memberName"].endswith(".jsonl"))
+        self.assertFalse((folder / "data.ndjson.gz").exists())
         self.assertEqual(info, archive.read_json(folder / "manifest.json"))
         self.assertEqual(info, archive.publish(self.store, self.file, descriptor()))
         with self.assertRaisesRegex(ValueError, "同一修訂"):
@@ -64,26 +84,75 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(self.catalog(), [newer])
 
     def test_existing_revision_without_filename_can_be_retried(self):
-        original = archive.publish(self.store, self.file, descriptor())
+        meta = descriptor()
+        original = dict(meta, path="hypercore/node-fills-by-block/perp-btc/2025-01-01T000000Z_2025-01-01T010000Z/r1",
+                        format="ndjson.gz", records=1, bytes=self.file.stat().st_size,
+                        sha256=hashlib.sha256(self.file.read_bytes()).hexdigest())
+        original.pop("expectedRecords")
         folder = self.store / "published" / original["path"]
-        (folder / original.pop("fileName")).unlink()
+        folder.mkdir(parents=True)
+        (folder / "data.ndjson.gz").write_bytes(self.file.read_bytes())
         archive.write_json(folder / "manifest.json", original)
         archive.write_json(self.store / "published/catalog.json", {"formatVersion": 1, "releases": [original]})
         self.assertEqual(archive.publish(self.store, self.file, descriptor()), original)
         self.assertEqual(self.catalog(), [original])
         upgraded = archive.publish(self.store, self.file, descriptor(revision=2))
-        self.assertTrue(upgraded["fileName"].endswith("-r2.ndjson.gz"))
+        self.assertTrue(upgraded["fileName"].endswith("-r2.zip"))
         self.assertEqual((folder / "data.ndjson.gz").read_bytes(), self.file.read_bytes())
 
-    def test_ethereum_pair_has_distinct_names_and_matching_height_range(self):
+    def test_separate_daily_ethereum_zips(self):
         chain = {"chainId": 1, "firstBlock": 100, "lastBlock": 100, "finalizedHeight": 110, "finalizedHash": "0x"+"1"*64}
-        for dataset in ("blocks", "transactions"):
+        rows = {"blocks": {"number": "0x64", "timestamp": 1735689600, "transactions": ["0xff"]},
+                "transactions": {"blockNumber": 100, "hash": "0xff", "value": "0xffff"},
+                "receipts": {"blockNumber": "0x64", "transactionHash": "0xff", "logs": [{"data": "0x01"}]}}
+        for dataset, row in rows.items():
             meta = descriptor(network="ethereum", dataset=dataset, scope="mainnet", chain=chain)
-            info = archive.publish(self.store, self.file, meta)
-            name = "ethereum-mainnet-" + dataset + "-100-100-r1.ndjson.gz"
-            self.assertEqual(info["fileName"], name)
-            self.assertTrue((self.store / "published" / info["path"] / name).is_file())
+            source = self.root / (dataset + ".jsonl")
+            source.write_bytes((json.dumps(row) + "\n").encode())
+            info = archive.publish(self.store, source, meta)
+            self.assertEqual(info["fileName"], f"ethereum-mainnet-{dataset}-2025-01-01-r1.zip")
+            self.assertEqual(self.read_member(info), source.read_bytes())
+            self.assertEqual(info["sha256"], archive.inspect_file(source, meta)["sha256"])
+        self.assertEqual(len(self.catalog()), 3)
+        with self.assertRaisesRegex(ValueError, "交易須有"):
+            archive.inspect_file(source, dict(meta, dataset="transactions"))
+        with self.assertRaisesRegex(ValueError, "收據須有"):
+            archive.inspect_file(self.root / "transactions.jsonl", meta)
+        with self.assertRaisesRegex(ValueError, "UTC 日"):
+            archive.validate(dict(meta, endUtc="2025-01-01T01:00:00Z"))
+        with self.assertRaisesRegex(ValueError, "UTC 日"):
+            archive.validate(dict(meta, startUtc="2025-01-01T01:00:00Z", endUtc="2025-01-02T01:00:00Z"))
+        with self.assertRaisesRegex(ValueError, "高度"):
+            archive.inspect_file(source, dict(meta, chain=dict(chain, firstBlock=101, lastBlock=101)))
+
+    def test_hour_rollover_and_zip64(self):
+        source = self.root / "events.jsonl"
+        source.write_bytes(gzip.decompress(self.file.read_bytes()))
+        with patch.object(zipfile, "ZIP64_LIMIT", 128):
+            info = archive.publish(self.store, source, descriptor())
+            self.assertEqual(self.read_member(info), source.read_bytes())
+        second = descriptor(startUtc="2025-01-01T01:00:00Z", endUtc="2025-01-01T02:00:00Z")
+        with self.assertRaisesRegex(ValueError, "block_time"):
+            archive.inspect_file(source, second)
+        source.write_bytes(source.read_bytes().replace(b"T00:", b"T01:"))
+        later = archive.publish(self.store, source, second)
+        self.assertIn("T01Z", later["fileName"])
         self.assertEqual(len(self.catalog()), 2)
+        for change in ({"endUtc":"2025-01-02T00:00:00Z"}, {"startUtc":"2025-01-01T00:05:00Z",
+                                                          "endUtc":"2025-01-01T01:05:00Z"}):
+            with self.assertRaisesRegex(ValueError, "UTC"):
+                archive.validate(descriptor(**change))
+
+    def test_hour_boundary_preserves_node_timestamp_precision(self):
+        source = self.root / "data.jsonl"
+        for stamp in ("2025-01-01T00:59:59.999999999", "2025-01-01T08:00:00.000001+08:00"):
+            source.write_text(json.dumps(dict(fill_batch([]), block_time=stamp)) + "\n")
+            info = archive.inspect_file(source, descriptor())
+            self.assertEqual(info["memberSha256"], hashlib.sha256(source.read_bytes()).hexdigest())
+        for stamp in ("2025-01-01", "2025-01-01T01:00:00Z"):
+            source.write_text(json.dumps(dict(fill_batch([]), block_time=stamp)) + "\n")
+            with self.assertRaisesRegex(ValueError, "block_time"):
+                archive.inspect_file(source, descriptor())
 
     def test_truncated_wrong_count_checksum_and_invalid_rows(self):
         archive.initialize(self.store)
@@ -109,19 +178,23 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             archive.inspect_file(self.file, descriptor())
 
-    def test_native_checkpoints_partition_by_height(self):
+    def test_hourly_checkpoint_preserves_native_state(self):
         state = self.root / "state.rmp"
         state.write_bytes(b"\x81\xa4test\x01")
         meta = descriptor(dataset="abci-state", scope="mainnet", kind="snapshot", snapshotHeight=100,
                           expectedSha256=hashlib.sha256(state.read_bytes()).hexdigest())
         info = archive.publish(self.store, state, meta)
-        self.assertEqual(info["format"], "rmp")
-        self.assertEqual(info["fileName"], "hypercore-abci-state-mainnet-100-r1.rmp")
+        self.assertEqual(info["format"], "zip")
+        self.assertEqual(info["fileName"], "hypercore-abci-state-mainnet-2025-01-01T00Z-h100-r1.zip")
         folder = self.store / "published" / info["path"]
-        self.assertEqual((folder / info["fileName"]).read_bytes(), state.read_bytes())
+        self.assertTrue(info["memberName"].endswith(".rmp"))
+        self.assertEqual(self.read_member(info), state.read_bytes())
         self.assertFalse((folder / "data.ndjson.gz").exists())
         self.assertEqual(archive.publish(self.store, state, meta), info)
-        archive.publish(self.store, state, dict(meta, snapshotHeight=101))
+        with self.assertRaisesRegex(ValueError, "同一修訂"):
+            archive.publish(self.store, state, dict(meta, snapshotHeight=101))
+        archive.publish(self.store, state, dict(meta, snapshotHeight=101,
+                        startUtc="2025-01-01T01:00:00Z", endUtc="2025-01-01T02:00:00Z"))
         self.assertEqual(len(self.catalog()), 2)
         for changes in ({"snapshotHeight": -1}, {"expectedSha256": "0"*64}, {"expectedRecords": 2}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
@@ -156,8 +229,7 @@ class ArchiveTests(unittest.TestCase):
     def test_fills_count_blocks_and_preserve_both_sides(self):
         info = archive.publish(self.store, self.file, descriptor())
         self.assertEqual(info["records"], 1)
-        data = self.store / "published" / info["path"] / info["fileName"]
-        self.assertEqual(json.loads(gzip.decompress(data.read_bytes()))["events"], self.events)
+        self.assertEqual(json.loads(self.read_member(info))["events"], self.events)
         for events in ([{"coin": "BTC", "side_info": []}], [["buyer", {}]], [self.events[0][1]]):
             self.file.write_bytes(gzip.compress(json.dumps(fill_batch(events)).encode()))
             with self.subTest(events=events), self.assertRaises(ValueError):

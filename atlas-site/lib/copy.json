@@ -88,8 +88,8 @@
     "en": "Access"
   },
   "partitions": {
-    "zh": "分區檔案下載",
-    "en": "Partitioned downloads"
+    "zh": "按資料集分開下載",
+    "en": "Individual datasets"
   },
   "catalogLabel": {
     "zh": "歷史資料",
@@ -100,8 +100,8 @@
     "en": "Dataset catalog"
   },
   "select": {
-    "zh": "選擇資料集查看欄位、單位和切檔方式。下載目錄列出已發佈的時段、檔案版本與校驗碼。",
-    "en": "Select a dataset to review fields, units and partitions. The download catalog lists published intervals, revisions and checksums."
+    "zh": "每個資料集單獨打包為 ZIP。按 UTC 日期下載 Ethereum 資料，或按 UTC 小時選取 HyperCore 資料。選擇下方資料集可查看欄位及下載入口。",
+    "en": "Each dataset has its own ZIP archive. Choose a UTC day for Ethereum or a UTC hour for HyperCore. Select a dataset below to see its fields and download options."
   },
   "ethLabel": {
     "zh": "執行層資料",
@@ -248,24 +248,24 @@
     "en": "Format and precision"
   },
   "formatText": {
-    "zh": "ABCI State 提供原生 .rmp。其他資料集使用 gzip 壓縮的 UTF-8 NDJSON，保留十六進位整數、價格字串及空值。HyperCore 重播檔每行一個區塊，events 保留原序。",
-    "en": "ABCI State uses native .rmp files. Other datasets use gzip-compressed UTF-8 NDJSON preserving hexadecimal integers, decimal strings and nulls. HyperCore replay files contain one block per line with events in source order."
+    "zh": "每個 ZIP 內含一份資料檔和 manifest.json，使用 DEFLATE 壓縮並支援 ZIP64。ABCI State 保留原生 .rmp。其他資料使用 UTF-8 JSONL（.jsonl），每行一個 JSON 物件。HyperCore 事件每行一個區塊，保留 events 的原始順序與數值精度。",
+    "en": "Each ZIP contains one data file and manifest.json, with DEFLATE compression and ZIP64 support. ABCI State retains the native .rmp format. Other datasets use UTF-8 JSONL (.jsonl), one JSON object per line. HyperCore events use one block per line, preserving the order of events and numeric precision."
   },
   "bounds": {
     "zh": "涵蓋範圍",
     "en": "Coverage"
   },
   "boundsText": {
-    "zh": "時間區間採 UTC，含起點、不含終點。首末區塊高度皆包含在內。快照以高度識別。已知缺口記錄在清單中。",
-    "en": "UTC intervals include the start and exclude the end. Block ranges include both endpoints. Snapshot heights identify checkpoints. Manifests list known gaps."
+    "zh": "Ethereum 每個資料集按 UTC 日切分，HyperCore 按 UTC 小時切分。時間含起點、不含終點，區塊範圍包含首末高度。重播時先核對快照高度，若快照早於目標時段，須補齊中間的變動和訂單狀態。",
+    "en": "Each Ethereum dataset is partitioned by UTC day and each HyperCore dataset by UTC hour. Time windows include the start and exclude the end. Block ranges include both endpoints. If a snapshot predates your target window, include all intervening book diffs and order statuses for replay."
   },
   "integrity": {
     "zh": "校驗與修訂",
     "en": "Integrity and revisions"
   },
   "integrityText": {
-    "zh": "manifest.json 列出英文檔名、來源、版本、大小及 SHA-256。用 sha256sum 核對下載檔。目錄列出最新修訂，舊版本保留原網址，引用時記下修訂號和校驗碼。",
-    "en": "Each manifest.json lists the English filename, source, version, size and SHA-256. Verify the downloaded file with sha256sum. The catalog lists the latest revision. Older URLs remain available, so cite the revision and checksum."
+    "zh": "下載頁與外部 manifest.json 列出 ZIP 的 SHA-256。解壓後，使用包內 manifest.json 的 memberSha256 核對資料檔。引用時記下時段、版本與校驗碼。舊版本保留原網址。",
+    "en": "The download page and external manifest.json list the SHA-256 of the ZIP. After extraction, verify the data file against memberSha256 in the enclosed manifest.json. Cite the window, revision and checksum. Older revisions retain their URLs."
   },
   "archive": {
     "zh": "資料檔案庫",
@@ -276,8 +276,8 @@
     "en": "Historical data downloads"
   },
   "downloadIntro": {
-    "zh": "按網路、資料集與 UTC 日期篩選。HyperCore 重播從 ABCI State 開始，請核對後續事件的區塊範圍及缺口。",
-    "en": "Filter by network, dataset and UTC date. For HyperCore replay, start with ABCI State and check the following events for block coverage and gaps."
+    "zh": "每個 ZIP 只含一項資料集。Ethereum 按 UTC 日下載，HyperCore 按 UTC 小時下載。選取網路與資料集，再指定日期或小時。",
+    "en": "Each ZIP contains one dataset. Download Ethereum by UTC day or HyperCore by UTC hour. Select a network and dataset, then choose a date or hour."
   },
   "staticCatalog": {
     "zh": "查看原始檔案目錄",
@@ -340,8 +340,8 @@
     "en": "The first release covers Ethereum Blocks, Transactions and Transaction Receipts, plus HyperCore ABCI State, Raw Book Diffs, Order Status and Node Fills by Block. Download links and revisions will appear after verification."
   },
   "adjust": {
-    "zh": "請調整日期、網路或市場，查看其他分區。",
-    "en": "Try another date, network or market."
+    "zh": "可調整日期、小時、網路或分區，查看其他檔案。",
+    "en": "Try another date, hour, network or partition."
   },
   "clear": {
     "zh": "清除篩選",
@@ -434,5 +434,21 @@
   "switchLanguage": {
     "zh": "切換至英文",
     "en": "Switch to Traditional Chinese"
+  },
+  "hour": {
+    "zh": "小時（UTC）",
+    "en": "Hour (UTC)"
+  },
+  "allHours": {
+    "zh": "全部小時",
+    "en": "All hours"
+  },
+  "member": {
+    "zh": "包內檔案",
+    "en": "Data file"
+  },
+  "memberHash": {
+    "zh": "原檔 SHA-256",
+    "en": "File SHA-256"
   }
 }

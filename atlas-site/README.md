@@ -25,7 +25,7 @@
 
 預設讀取同站 `/archive/catalog.json`。Vercel 初次部署使用 [public/archive/catalog.json](public/archive/catalog.json)。要讀取自建儲存空間，在 Vercel 的 Environment Variables 設定 `NEXT_PUBLIC_ARCHIVE_BASE_URL` 為公開的 HTTPS 目錄網址，例如 `https://data.example.org/archive/`，然後重新部署。該網址會出現在瀏覽器中，僅填公開路徑。這個目錄應直接包含 `catalog.json` 及各資料集目錄，對應發佈工具的 `published/`。
 
-外部儲存端需透過 CORS 允許網站讀取 `catalog.json`。建議清單使用 `Cache-Control: no-cache`，壓縮檔使用 `application/gzip`，快照使用 `application/octet-stream`，兩者均設定 `Content-Disposition: attachment`。瀏覽器會從同一資料目錄直接取得清單、`manifest.json` 與資料檔。設定好網址後，新資料發佈只需更新儲存端的資料與清單。
+外部儲存端需透過 CORS 允許網站讀取 `catalog.json`。建議清單使用 `Cache-Control: no-cache`，所有新 ZIP（包括快照包）使用 `application/zip` 和 `Content-Disposition: attachment`。瀏覽器會從同一資料目錄直接取得清單、`manifest.json` 與資料檔。設定好網址後，新資料發佈只需更新儲存端的資料與清單。
 
 ## 預覽網站內容
 
@@ -103,7 +103,7 @@ git pull --ff-only && npm --prefix atlas-site run deploy
 
 Raw Book Diffs 的 new.sz 是新增量，update 先核對 origSz 再設為 newSz，remove 移除對應訂單。用 Order Status 核對狀態和訂單屬性，保留同區塊的多次變動。Node Fills by Block 用於核對帳戶成交，避免再次扣減掛單量。遇到缺塊、未知訂單、數量或順序不符時停止，從已驗證的快照重新開始。將結果與下一份狀態匯出的 L4 逐單核對。網站提供重建輸入，重播和狀態核對由資料使用者或站外流程執行。
 
-[官方節點](https://github.com/hyperliquid-dex/node#flags)的 `--write-fills --batch-by-block` 將帳戶成交按區塊輸出。[官方歷史資料](https://hyperliquid.gitbook.io/hyperliquid-docs/historical-data)稱此資料集為 `node_fills_by_block`。本網站識別碼使用 `node-fills-by-block`。每行保留 local_time、block_time、block_number 與 events，每筆事件為 [user, fill]。依 block_time 切分 UTC 日期。即使 tid 相同也保留雙方原始回報，市場成交量按撮合計一次。records 為區塊行數。
+[官方節點](https://github.com/hyperliquid-dex/node#flags)的 `--write-fills --batch-by-block` 將帳戶成交按區塊輸出。[官方歷史資料](https://hyperliquid.gitbook.io/hyperliquid-docs/historical-data)稱此資料集為 `node_fills_by_block`。本網站識別碼使用 `node-fills-by-block`。每行保留 local_time、block_time、block_number 與 events，每筆事件為 [user, fill]。依 block_time 切分 UTC 小時。即使 tid 相同也保留雙方原始回報，市場成交量按撮合計一次。records 為區塊行數。
 
 ### Ethereum 的三個核心檔案
 
@@ -113,32 +113,36 @@ Raw Book Diffs 的 new.sz 是新增量，update 先核對 origSz 再設為 newSz
 | Transactions | 一筆被納入該高度範圍的交易 | hash、blockHash、blockNumber、transactionIndex、from、to、value（wei）、nonce、input、gas、type、簽章與該類型適用的費率等欄位。 |
 | Transaction Receipts | 一筆交易的執行結果 | transactionHash、blockHash、transactionIndex、gasUsed、status 或 root、logs[]。 |
 
-每個 UTC 日分三個 gzip 壓縮的 NDJSON 檔，便於分別下載或逐行讀取。時間採半開區間 [startUtc, endUtc)，首末高度都包含在內。用交易的 blockHash 連回區塊 hash，將 transactionIndex 轉成整數後，區塊有序清單中該位置的雜湊應等於交易 hash。完整區間的交易檔筆數應等於所有區塊交易數之和。交易沿用所屬區塊的時間，保留以 wei 表示的整數精度與建立合約時的空 to。用 transactionHash 連回收據，核對執行狀態和實際 gas 用量。參考 [Ethereum 區塊](https://ethereum.org/developers/docs/blocks/) 與 [執行層資料規格](https://github.com/ethereum/execution-apis/tree/main/src/schemas)。
+每個 UTC 日提供三個獨立 ZIP，使用者可只下載區塊、交易或收據。收據已包含 `logs[]`，無須另下載 Event Logs。時間採半開區間 [startUtc, endUtc)，首末高度都包含在內。用交易的 blockHash 連回區塊 hash，將 transactionIndex 轉成整數後，區塊有序清單中該位置的雜湊應等於交易 hash。完整區間的交易檔筆數應等於所有區塊交易數之和。交易沿用所屬區塊的時間，保留以 wei 表示的整數精度與建立合約時的空 to。用 transactionHash 連回收據，核對執行狀態和實際 gas 用量。參考 [Ethereum 區塊](https://ethereum.org/developers/docs/blocks/) 與 [執行層資料規格](https://github.com/ethereum/execution-apis/tree/main/src/schemas)。
 
-下列是英文下載檔名的格式示例。三個 Ethereum 檔名中的數字是相同的首末高度；HyperCore 事件使用市場和 UTC 起訖，狀態檔使用高度。r1 是該分區的修訂號。
+## 下載單位與檔名
+
+每個 ZIP 只包含同一資料集的一個時段，使用 DEFLATE 壓縮並支援 ZIP64。包內有一份與 ZIP 同名的 UTF-8 `.jsonl` 資料檔和 `manifest.json`。ABCI State 則保留原始 `.rmp` 二進位內容。Ethereum 的日期為 UTC 日，HyperCore 的 `T00Z` 表示 00:00 至 01:00 UTC，`h10000` 是快照高度，`r1` 是分區修訂號。
 
 ```text
-ethereum-mainnet-blocks-22000000-22000099-r1.ndjson.gz
-ethereum-mainnet-transactions-22000000-22000099-r1.ndjson.gz
-ethereum-mainnet-receipts-22000000-22000099-r1.ndjson.gz
-hypercore-abci-state-mainnet-10000-r1.rmp
-hypercore-raw-book-diffs-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz
-hypercore-order-statuses-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz
-hypercore-node-fills-by-block-perp-btc-20250101T000000Z-20250101T010000Z-r1.ndjson.gz
+ethereum-mainnet-blocks-2025-01-01-r1.zip
+ethereum-mainnet-transactions-2025-01-01-r1.zip
+ethereum-mainnet-receipts-2025-01-01-r1.zip
+hypercore-abci-state-mainnet-2025-01-01T00Z-h10000-r1.zip
+hypercore-raw-book-diffs-perp-btc-2025-01-01T00Z-r1.zip
+hypercore-order-statuses-perp-btc-2025-01-01T00Z-r1.zip
+hypercore-node-fills-by-block-perp-btc-2025-01-01T00Z-r1.zip
 ```
 
 ## 匯出後的整理與發佈
 
-在私有整理區核對來源，從 `atlas-site/` 執行以下指令。快照由相容的節點工具在站外驗證，發佈工具核對非空原檔及獨立取得的 SHA-256。其餘檔案會核對 gzip、逐行 UTF-8 JSON、筆數和可選的 expectedSha256。
+在站外按資料集與 UTC 時段分檔，每個檔案配一份批次描述。在 `atlas-site/` 執行以下指令。`check` 會試打包並回傳校驗結果，`publish` 會自行校驗、打包並更新下載目錄。兩者均需預留一份 ZIP 的暫存空間。
 
 ```sh
+python3 scripts/archive.py check batch.json export.jsonl
+python3 scripts/archive.py publish batch.json export.jsonl --store /srv/atlas-store
 python3 scripts/archive.py check state.json 10000.rmp
 python3 scripts/archive.py publish state.json 10000.rmp --store /srv/atlas-store
-python3 scripts/archive.py check batch.json export.ndjson.gz
-python3 scripts/archive.py publish batch.json export.ndjson.gz --store /srv/atlas-store
 ```
 
-以下 `batch.json` 僅示範格式。時間採 UTC，含起點、不含終點。scope 使用穩定的英數小寫代碼，例如 mainnet 或 perp-btc。首末高度都包含在內。重播分區的每一行為一個區塊，保留 `block_number`、`events` 和來源時間。空區塊仍保留空陣列。完整分區須覆蓋連續高度，expectedRecords 是區塊行數。各事件檔使用相同的分區邊界，逐一核對來源是否完整。保留節點原始排序、時間精度及每一筆獨立撮合。
+JSONL 每行一個 JSON 物件。工具逐行核對 UTF-8、JSON、分區與總筆數，也接受舊版 gzip 輸入，在打包前解壓成 JSONL。`expectedSha256` 對應輸入檔的原始位元組。快照必須填入獨立取得的校驗碼，並在站外用相容的節點工具驗證狀態。
+
+以下 `batch.json` 僅示範格式。時間採 UTC，含起點、不含終點。scope 使用穩定的英數小寫代碼，例如 mainnet 或 perp-btc。首末高度都包含在內。重播分區的每一行為一個區塊，保留 `block_number`、`events` 和 `block_time`。按 `block_time` 所在的 UTC 小時分檔，未帶時區的節點時間按 UTC 解讀。空區塊仍保留空陣列。完整分區須覆蓋連續高度，expectedRecords 是區塊行數。各事件檔使用相同的分區邊界，逐一核對來源是否完整。保留節點原始排序、時間精度及每一筆獨立撮合。
 
 ```json
 {
@@ -159,15 +163,15 @@ python3 scripts/archive.py publish batch.json export.ndjson.gz --store /srv/atla
 }
 ```
 
-- Ethereum 的 scope 使用 mainnet，另附 chain 物件，含 chainId（1）、firstBlock、lastBlock、finalizedHeight 及 finalizedHash（0x 加 64 個十六進位字元）。區塊雜湊及完整性取自本次站外核對。
+- Ethereum 設 network=ethereum、scope=mainnet，dataset 分別為 blocks、transactions、receipts。startUtc 設為當日 00:00:00Z，endUtc 設為次日 00:00:00Z。以 chain 物件取代 blockRange，含 chainId（1）、firstBlock、lastBlock、finalizedHeight 及 finalizedHash（0x 加 64 個十六進位字元）。區塊雜湊及完整性取自本次站外核對。
 - Ethereum 區塊與收據採 native，交易採 native 或 extracted，事件日誌採 extracted。
 - HyperCore 事件使用 kind=native，dataset 可為 raw-book-diffs、order-statuses 或 node-fills-by-block，均須提供 blockRange。舊市場、逐筆成交、帳戶回報與 L2 版本仍保留原檔，兩個語言的目錄都只展示目前資料集。
-- 以以上範例建立 state.json 時，移除 blockRange，設 dataset=abci-state、kind=snapshot、scope=mainnet、snapshotHeight=10000、expectedRecords=1、coverage=complete、gaps=[]。填入快照的 UTC 時段、實際節點版本 schemaVersion、來源及 expectedSha256（64 位小寫十六進位）。同一時段可發佈多個高度。快照路徑按高度識別，對應的時間區間只供日期搜尋。
+- 依上例建立 state.json 時，移除 blockRange，設 dataset=abci-state、kind=snapshot、scope=mainnet、snapshotHeight=10000、expectedRecords=1、coverage=complete、gaps=[]。填入快照適用的 UTC 整點小時、實際節點版本 schemaVersion、來源及 expectedSha256（64 位小寫十六進位）。每小時選一個在該小時開始時或之前的已驗證快照，替換時提高 revision。若起始高度 H 早於目標時段，須從 H + 1 補齊中間時段的事件才能重建。
 - 若來源在區間內遺失資料，coverage 設為 partial，gaps 依序填入一或多個帶 startUtc、endUtc、reason 的物件。僅在已獨立確認整個時段確實無事件時，才能將零筆事件檔列為 complete。
-- 事件分區由 network、dataset、scope 和起訖時間識別。相同範圍的修正提高 revision。同一事件資料集及 scope 的不同區間不可重疊。相同修訂與內容可安全重試。舊版持續可透過原路徑下載。
+- 分區由 network、dataset、scope 和起訖時間識別。相同範圍的修正提高 revision。同一事件資料集及 scope 的不同區間不可重疊。相同修訂與內容可安全重試。舊版持續可透過原路徑下載。
 - 發佈程式在儲存區的私有暫存目錄逐行校驗檔案，將完整資料檔與清單一起移入公開版本目錄，最後在寫入鎖下以原子操作更新 catalog.json。網站重新載入目錄即可看到新版本。大型檔案的磁碟空間請預留一份暫存副本。
 
-公開目錄與每份 manifest.json 都會列出 `path` 和新版本的 `fileName`，下載網址為 `/archive/{path}/{fileName}`，旁邊是 `/archive/{path}/manifest.json`。缺少 fileName 的舊版清單仍可用 `/archive/{path}/data.ndjson.gz` 讀取。NDJSON.gz 在本機保存一個硬連結給沿用舊網址格式的讀取程式。用 `shasum -a 256` 或 `sha256sum` 對英文檔名計算校驗碼，再與清單的 sha256 比對。
+公開目錄 `catalog.json` 與外部 `/archive/{path}/manifest.json` 列出 `path`、`fileName` 和 ZIP 的 `sha256`。下載 `/archive/{path}/{fileName}` 後用 `shasum -a 256` 或 `sha256sum` 核對 ZIP，解壓後再以包內 `manifest.json` 的 `memberSha256` 核對資料檔。舊版 `.ndjson.gz` 和獨立 `.rmp` 維持原網址，同一時段由 gzip 改發 ZIP 時須提高 revision。
 
 ## 本機驗證
 
