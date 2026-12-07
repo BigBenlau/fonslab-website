@@ -128,8 +128,8 @@
     "en": "Trace research back to its sources"
   },
   "mission": {
-    "zh": "Atlas Finance AI 為金融機構、研究人員與 AI Agent 整理金融資料。我們從自建節點匯出歷史紀錄，保留區塊雜湊、事件順序和原始欄位。研究者可依發佈清單追溯來源，用校驗碼確認檔案版本。",
-    "en": "Atlas Finance AI prepares financial data for institutions, researchers and AI agents. We export historical records from our own nodes, preserving block hashes, event order and native fields. Manifests trace each file to its source, and checksums identify the exact version used."
+    "zh": "Atlas Finance AI 為金融機構、研究人員與 AI Agent 整理金融資料。我們從自建節點匯出歷史紀錄，保留區塊雜湊、事件順序和原始欄位。研究者可依發佈清單追溯來源，用校驗碼確認檔案完整性。",
+    "en": "Atlas Finance AI prepares financial data for institutions, researchers and AI agents. We export historical records from our own nodes, preserving block hashes, event order and native fields. Manifests trace each file to its source, and checksums verify file integrity."
   },
   "research": {
     "zh": "研究方向",
@@ -164,8 +164,8 @@
     "en": "Read the dictionary"
   },
   "docsLead": {
-    "zh": "查閱八項資料集的欄位、分區及核對方式。可用時段與修訂版本見",
-    "en": "Explore the fields, partitions and checks for eight datasets. See available dates and revisions in"
+    "zh": "查閱八項資料集的欄位、分區及核對方式。可下載的檔案與時段見",
+    "en": "Explore the fields, partitions and checks for eight datasets. See available files and time windows in"
   },
   "chapters": {
     "zh": "字典章節",
@@ -176,8 +176,8 @@
     "en": "Reconstruct the L4 book"
   },
   "delivery": {
-    "zh": "檔案與版本",
-    "en": "Files and versions"
+    "zh": "檔案與時段",
+    "en": "Files and time windows"
   },
   "ethGuide": {
     "zh": "Blocks、Transactions 和 Transaction Receipts 按區塊時間（Unix 秒）以 UTC 分日。用 blockHash 和 transactionIndex 核對交易位置，再以 transactionHash 連接收據。每份收據的 logs[] 保留該筆交易的事件，Event Logs 可由這些陣列逐筆展開。",
@@ -260,12 +260,12 @@
     "en": "Each Ethereum dataset is partitioned by UTC day and each HyperCore dataset by UTC hour. Time windows include the start and exclude the end. Block ranges include both endpoints. If a snapshot predates your target window, include all intervening book diffs and order statuses for replay."
   },
   "integrity": {
-    "zh": "校驗與修訂",
-    "en": "Integrity and revisions"
+    "zh": "檔案完整性",
+    "en": "File integrity"
   },
   "integrityText": {
-    "zh": "下載頁與外部 manifest.json 列出 ZIP 的 SHA-256。解壓後，使用包內 manifest.json 的 memberSha256 核對資料檔。引用時記下時段、版本與校驗碼。舊版本保留原網址。",
-    "en": "The download page and external manifest.json list the SHA-256 of the ZIP. After extraction, verify the data file against memberSha256 in the enclosed manifest.json. Cite the window, revision and checksum. Older revisions retain their URLs."
+    "zh": "下載頁與外部 manifest.json 列出 ZIP 的 SHA-256。解壓後，使用包內 manifest.json 的 memberSha256 核對資料檔。每個資料集在同一市場及時段只保留一份檔案。更正後下載網址不變，請以最新校驗碼核對。",
+    "en": "The download page and external manifest.json list the SHA-256 of the ZIP. After extraction, verify the data file against memberSha256 in the enclosed manifest.json. Each dataset has one file per scope and time window. Corrections keep the same URL. Check the latest checksum after downloading."
   },
   "archive": {
     "zh": "資料檔案庫",
@@ -336,8 +336,8 @@
     "en": "First release in preparation"
   },
   "emptyBody": {
-    "zh": "首批 Ethereum 資料包括 Blocks、Transactions 和 Transaction Receipts。HyperCore 提供 ABCI State、Raw Book Diffs、Order Status 和 Node Fills by Block。檔案核對完成後會列出下載連結和版本。",
-    "en": "The first release covers Ethereum Blocks, Transactions and Transaction Receipts, plus HyperCore ABCI State, Raw Book Diffs, Order Status and Node Fills by Block. Download links and revisions will appear after verification."
+    "zh": "首批 Ethereum 資料包括 Blocks、Transactions 和 Transaction Receipts。HyperCore 提供 ABCI State、Raw Book Diffs、Order Status 和 Node Fills by Block。檔案核對完成後會列出下載連結和校驗碼。",
+    "en": "The first release covers Ethereum Blocks, Transactions and Transaction Receipts, plus HyperCore ABCI State, Raw Book Diffs, Order Status and Node Fills by Block. Download links and checksums will appear after verification."
   },
   "adjust": {
     "zh": "可調整日期、小時、網路或分區，查看其他檔案。",

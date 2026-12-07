@@ -16,7 +16,6 @@ type Release = {
   scope: string;
   startUtc: string;
   endUtc: string;
-  revision: number;
   records: number;
   bytes: number;
   sha256: string;
@@ -62,13 +61,15 @@ function validRelease(r: Release) {
   if (typeof r.startUtc !== "string" || typeof r.endUtc !== "string") return false;
   const partition = snapshot && r.format === "rmp" ? String(r.snapshotHeight)
     : r.startUtc.replaceAll(":", "") + "_" + r.endUtc.replaceAll(":", "");
+  const path = [r.network, r.dataset, r.scope, partition].join("/");
+  // Accept existing catalog links during migration to stable partition URLs.
   return typeof r.scope === "string" && /^[a-z0-9][a-z0-9-]*$/.test(r.scope)
     && utc.test(r.startUtc) && utc.test(r.endUtc) && r.startUtc < r.endUtc
-    && Number.isSafeInteger(r.revision) && r.revision > 0 && height(r.records)
+    && height(r.records)
     && Number.isSafeInteger(r.bytes) && r.bytes > 0 && /^[a-f0-9]{64}$/.test(r.sha256)
     && (r.coverage === "complete" || r.coverage === "partial") && Array.isArray(r.gaps)
     && r.gaps.every((g) => g && typeof g.startUtc === "string" && typeof g.endUtc === "string" && typeof g.reason === "string")
-    && r.path === [r.network, r.dataset, r.scope, partition, "r" + r.revision].join("/");
+    && typeof r.path === "string" && (r.path === path || r.path.replace(/\/r[1-9]\d*$/, "") === path);
 }
 
 function displayTime(value: string) {
@@ -92,7 +93,7 @@ function Package({ r, t, locale }: { r: Release; t: Labels; locale: Locale }) {
         <span className={r.coverage === "partial" ? "quality partial" : "quality"}>{r.coverage === "complete" ? t.complete : t.partial}</span>
       </div>
       <p className="archive-dates">{displayTime(r.startUtc)} – {displayTime(r.endUtc)} UTC</p>
-      <p>{r.blockRange ? t.batches : t.records} {number(r.records)} · {size} · r{r.revision}</p>
+      <p>{r.blockRange ? t.batches : t.records} {number(r.records)} · {size}</p>
       {r.snapshotHeight !== undefined && <p>{t.snapshotHeight} {number(r.snapshotHeight)}</p>}
       {range && <p>{t.blocks} {number(range.firstBlock)} – {number(range.lastBlock)}</p>}
       <details><summary>{t.details}</summary>
@@ -154,7 +155,7 @@ export function DownloadCatalog({ locale }: { locale: Locale }) {
         if (!response.ok) throw new Error("catalog");
         const catalog = await response.json();
         if (catalog?.formatVersion !== 1 || !Array.isArray(catalog.releases)) throw new Error("format");
-        // Original immutable releases may still share this catalog with the new series.
+        // Older catalogs may also include retired datasets.
         const active = catalog.releases.filter((r: Release) => !(r?.network === "hypercore" && retired.has(r.dataset)));
         if (!active.every(validRelease)) throw new Error("release");
         if (!controller.signal.aborted) {

@@ -28,7 +28,7 @@ KINDS = {
 }
 HASH = re.compile(r"[0-9a-f]{64}")
 UTC = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
-BASE_FIELDS = {"network", "dataset", "scope", "startUtc", "endUtc", "revision", "schemaVersion",
+BASE_FIELDS = {"network", "dataset", "scope", "startUtc", "endUtc", "schemaVersion",
                "source", "timeConvention", "kind", "coverage", "gaps", "expectedRecords"}
 
 
@@ -65,7 +65,7 @@ def validate(meta):
     else:
         require(start.minute == start.second == 0 and end - start == timedelta(hours=1),
                 "HyperCore 分區須為一個 UTC 整點小時")
-    require(positive_integer(meta["revision"], 1) and positive_integer(meta["expectedRecords"]), "修訂號或預期筆數無效")
+    require(positive_integer(meta["expectedRecords"]), "預期筆數無效")
     require(all(nonempty(meta[k]) for k in ("source", "schemaVersion", "timeConvention")), "來源、格式版本與時間約定必須填寫")
     if "expectedSha256" in meta:
         require(isinstance(meta["expectedSha256"], str) and HASH.fullmatch(meta["expectedSha256"]), "預期 SHA-256 須為 64 位小寫十六進位")
@@ -123,9 +123,7 @@ def data_filename(meta):
     else:
         hour = meta["startUtc"][11:13]
         stem = f"hypercore-{meta['dataset']}-{meta['scope']}-{day}T{hour}Z"
-        if meta["dataset"] == "abci-state":
-            stem += f"-h{meta['snapshotHeight']}"
-    return f"{stem}-r{meta['revision']}.zip"
+    return f"{stem}.zip"
 
 
 def check_batch(row, dataset, bounds, previous, complete):
@@ -272,7 +270,7 @@ def make_zip(path, meta, target):
     size = target.tell()
     target.seek(0)
     window = meta["startUtc"].replace(":", "") + "_" + meta["endUtc"].replace(":", "")
-    relative = "/".join((meta["network"], meta["dataset"], meta["scope"], window, "r" + str(meta["revision"])))
+    relative = "/".join((meta["network"], meta["dataset"], meta["scope"], window))
     return dict(public, bytes=size, sha256=sha256(target), path=relative, fileName=name, format="zip")
 
 
@@ -342,40 +340,46 @@ def publish(store, path, meta):
                 if not same_series:
                     others.append(entry)
                     continue
-                if entry.get("format") == "rmp":
-                    # Legacy snapshots were keyed by height, not by UTC hour.
-                    others.append(entry)
-                elif entry["startUtc"] == info["startUtc"] and entry["endUtc"] == info["endUtc"]:
+                if entry["startUtc"] == info["startUtc"] and entry["endUtc"] == info["endUtc"]:
                     current = entry
                 else:
                     require(not (entry["startUtc"] < info["endUtc"] and info["startUtc"] < entry["endUtc"]), "同一資料集與市場已有重疊時段")
                     others.append(entry)
+
             destination = published / info["path"]
-            if destination.exists():
-                saved = read_json(destination / "manifest.json")
-                if saved.get("format") == "ndjson.gz":
-                    # A prior gzip publication is immutable. An exact retry returns it.
-                    with path.open("rb") as original:
-                        require(sha256(original) == saved["sha256"], "改用 ZIP 請遞增修訂號")
-                    require(all(saved.get(k) == v for k, v in meta.items() if k not in ("expectedSha256", "expectedRecords")),
-                            "同一修訂已存在，更新描述請遞增修訂號")
-                else:
-                    require({k: v for k, v in saved.items() if k != "publishedAt"} == info,
-                            "同一修訂已存在，更新內容或描述請遞增修訂號")
-                require((destination / saved.get("fileName", "data.ndjson.gz")).is_file(), "既有發佈缺少資料檔案")
-                info = saved
-                if current and current["revision"] >= info["revision"]:
-                    return info
-            else:
-                require(current is None or current["revision"] < info["revision"], "修訂號必須遞增")
-                info["publishedAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                write_json(package / "manifest.json", info)
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                os.rename(package, destination)
+            manifest = destination / "manifest.json"
+            archive = destination / info["fileName"]
+            if (current and current.get("sha256") == info["sha256"] and current.get("path") == info["path"]
+                    and manifest.is_file() and read_json(manifest) == current
+                    and archive.is_file() and archive.stat().st_size == info["bytes"]):
+                with archive.open("rb") as existing:
+                    if sha256(existing) == info["sha256"]:
+                        return current
+
+            info["publishedAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            write_json(package / "manifest.json", info)
             others.append(info)
             others.sort(key=lambda item: (item["startUtc"], item["network"], item["dataset"], item["scope"]), reverse=True)
             catalog["releases"] = others
-            replace_catalog(store, published, catalog)
+            destination.mkdir(parents=True, exist_ok=True)
+            # Keep temporary hard links only while publishing. Each replacement
+            # is atomic for readers, and a failed catalog update can roll back.
+            changed = []
+            try:
+                for target in (archive, manifest):
+                    backup = Path(tmp) / target.name
+                    if target.exists():
+                        os.link(target, backup)
+                    os.replace(package / target.name, target)
+                    changed.append((target, backup))
+                replace_catalog(store, published, catalog)
+            except BaseException:
+                for target, backup in reversed(changed):
+                    if backup.exists():
+                        os.replace(backup, target)
+                    else:
+                        target.unlink()
+                raise
             return info
 
 

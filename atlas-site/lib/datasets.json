@@ -136,8 +136,8 @@
       "en": "Identify the snapshot by mainnet height. Apply events from H + 1 and preserve order priority at each price."
     },
     "storage": {
-      "zh": "每個 UTC 小時獨立提供一份快照 ZIP，內含原生 .rmp。依 snapshotHeight 確認重播起點，時段標籤代表適用小時。",
-      "en": "One snapshot ZIP per UTC hour containing a native .rmp file. Use snapshotHeight to determine the replay starting point. The time label identifies the applicable hour."
+      "zh": "每個 UTC 小時獨立提供一份快照 ZIP，內含原生 .rmp。依清單中的 snapshotHeight 確認重播起點，時段標籤代表適用小時。",
+      "en": "One snapshot ZIP per UTC hour containing a native .rmp file. Use snapshotHeight in the manifest to determine the replay starting point. The time label identifies the applicable hour."
     },
     "check": {
       "zh": "比對來源校驗碼，在相容節點工具上解出 L4 快照，再核對高度、逐筆掛單及剩餘量。",
