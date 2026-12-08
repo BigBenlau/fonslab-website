@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, Menu, X } from "lucide-react";
-import { basePath, labels, type Locale } from "@/lib/i18n";
+import { Check, ChevronDown, Globe2, Menu, X } from "lucide-react";
+import { basePath, labels, localeCodes, locales, type Locale } from "@/lib/i18n";
 
 export function Wordmark() {
   return (
@@ -27,8 +27,23 @@ export function Navigation({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const root = basePath(locale);
   const t = labels(locale);
-  const english = locale === "en";
-  const alternate = basePath(english ? "zh" : "en") + pathname.slice(root.length);
+  const languageMenu = useRef<HTMLDetailsElement>(null);
+  const [suffix, setSuffix] = useState("");
+  const route = pathname.slice(root.length);
+
+  useEffect(() => {
+    const menu = languageMenu.current!;
+    function closeOutside(event: Event) {
+      if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, []);
+
   const links = [
     { href: root + "#catalog", title: t.range },
     { href: root + "about/", title: t.about },
@@ -52,18 +67,51 @@ export function Navigation({ locale }: { locale: Locale }) {
             {t.downloads}
           </Link>
         </nav>
-        <a
+        <details
+          ref={languageMenu}
           className="language-switch"
-          href={alternate}
-          hrefLang={english ? "zh-Hant" : "en"}
-          aria-label={t.switchLanguage}
-          onClick={(event) => {
-            event.currentTarget.href = alternate + window.location.search + window.location.hash;
+          onToggle={({ currentTarget }) => {
+            if (currentTarget.open) {
+              setOpen(false);
+              // Download filters can change without a page navigation.
+              setSuffix(window.location.search + window.location.hash);
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && event.currentTarget.open) {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
           }}
         >
-          <Globe2 size={16} aria-hidden="true" />
-          <span lang={english ? "zh-Hant" : "en"}>{english ? "繁中" : "EN"}</span>
-        </a>
+          <summary aria-label={t.switchLanguage + " · " + locales[locale].name}>
+            <Globe2 size={16} aria-hidden="true" />
+            {locales[locale].short}
+            <ChevronDown size={14} aria-hidden="true" />
+          </summary>
+          <ul>
+            {localeCodes.map((code) => {
+              const option = locales[code];
+              const current = code === locale;
+              return (
+                <li key={code}>
+                  <a href={option.path + route + suffix} hrefLang={option.lang} lang={option.lang}
+                    aria-current={current ? "page" : undefined}
+                    onClick={(event) => {
+                      if (current) {
+                        event.preventDefault();
+                        languageMenu.current!.querySelector("summary")?.focus();
+                      }
+                      languageMenu.current!.open = false;
+                    }}>
+                    {option.name}
+                    {current && <Check size={16} aria-hidden="true" />}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
         <button className="nav-toggle" aria-label={open ? t.toggleClose : t.toggleOpen}
           aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}

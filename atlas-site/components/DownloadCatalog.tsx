@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Download, FolderOpen } from "lucide-react";
 import { archiveBaseUrl } from "@/lib/archive";
 import { useCatalog, type Release } from "@/lib/useCatalog";
-import { basePath, labels, networkNames, type Labels, type Locale } from "@/lib/i18n";
+import { basePath, labels, locales, networkNames, type Labels, type Locale } from "@/lib/i18n";
 import datasets from "@/lib/datasets.json";
 
 function displayTime(value: string) {
@@ -21,7 +21,7 @@ function Package({ r, t, locale }: { r: Release; t: Labels; locale: Locale }) {
   const format = r.format === "zip" ? "ZIP" : r.dataset === "abci-state" ? ".rmp" : "NDJSON.gz";
   const sizeUnit = Math.min(4, Math.floor(Math.log2(r.bytes) / 10));
   const size = (r.bytes / 1024 ** sizeUnit).toFixed(sizeUnit ? 1 : 0) + " " + ["B", "KiB", "MiB", "GiB", "TiB"][sizeUnit];
-  const number = (value: number) => value.toLocaleString(locale === "zh" ? "zh-Hant" : "en");
+  const number = (value: number) => value.toLocaleString(locales[locale].lang);
   const method = { native: t.native, extracted: t.extracted, snapshot: t.snapshot }[r.kind];
   return (
     <article className="package">

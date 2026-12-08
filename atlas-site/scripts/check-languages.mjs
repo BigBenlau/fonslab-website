@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 const read = (path) => readFileSync(path, "utf8");
 const copy = JSON.parse(read("lib/copy.json"));
+const locales = JSON.parse(read("lib/locales.json"));
 const datasets = JSON.parse(read("lib/datasets.json"));
 const concepts = [
   "Ethereum", "HyperCore", "Hyperliquid", "L4", "ABCI State", "Raw Book Diffs",
@@ -14,7 +15,7 @@ const concepts = [
 ];
 
 function checkPair(key, pair) {
-  assert.deepEqual(Object.keys(pair).sort(), ["en", "zh"], key + " requires zh and en");
+  assert.deepEqual(Object.keys(pair).sort(), Object.keys(locales).sort(), key + " needs all supported languages");
   assert(typeof pair.zh === "string" && /\p{Script=Han}/u.test(pair.zh), key + " needs Chinese");
   assert(typeof pair.en === "string" && /[a-z]/i.test(pair.en) && !/\p{Script=Han}/u.test(pair.en), key + " needs English");
   const numbers = (value) => (value.match(/\d+(?:\.\d+)?/g) ?? []).sort();
@@ -37,13 +38,18 @@ for (const d of datasets) {
 
 if (process.argv.includes("--built")) {
   const output = (prefix, route) => read(join("out", prefix, route, "index.html")).replaceAll("&amp;", "&");
-  for (const [lang, prefix] of [["en", ""], ["zh-Hant", "zh/"]]) {
+  const languages = Object.values(locales);
+  assert.equal(locales.en.path, "/");
+  assert.equal(locales.zh.path, "/zh/");
+  assert.equal(new Set(languages.map((item) => item.lang)).size, languages.length);
+  assert.equal(new Set(languages.map((item) => item.path)).size, languages.length);
+  for (const [language, { lang, path, short }] of Object.entries(locales)) {
+    const prefix = path.slice(1);
     const home = output(prefix, "");
     const about = output(prefix, "about");
     const docs = output(prefix, "docs");
     const data = output(prefix, "data");
     const guide = output(prefix, "guide");
-    const alternate = prefix === "" ? "/zh/" : "/";
     const guideLink = 'href="/' + prefix + 'guide/"';
     const dictionaryHeader = docs.match(/<header class="topbar"[\s\S]*?<\/header>/)?.[0];
     assert(dictionaryHeader?.includes(guideLink) && docs.split(guideLink).length === 2,
@@ -53,13 +59,23 @@ if (process.argv.includes("--built")) {
       const header = page.match(/<nav id="main-nav"[\s\S]*?<\/nav>/)?.[0] ?? "";
       assert.equal(header.match(/<a /g)?.length, 5, "Unexpected navigation size " + route);
       assert(header.includes('href="/' + prefix + 'about/"'), "Missing About page link " + route);
-      for (const [code, path] of [["en", "/"], ["zh-Hant", "/zh/"], ["x-default", "/"]]) {
-        assert(page.includes('hrefLang="' + code + '" href="' + path + route + '"'), "Wrong language metadata on " + route);
+      const menu = page.match(/<details class="language-switch"[\s\S]*?<\/details>/)?.[0] ?? "";
+      assert(menu.includes(copy.switchLanguage[language]) && menu.includes(short), "Missing language selector on " + lang + route);
+      const options = menu.match(/<a [^>]*>/g) ?? [];
+      assert.equal(options.length, languages.length);
+      assert.equal(options.filter((a) => a.includes('aria-current="page"')).length, 1);
+      for (const option of languages) {
+        const href = 'href="' + option.path + route + '"';
+        const link = options.find((a) => a.includes('hrefLang="' + option.lang + '"'));
+        assert(link?.includes(href) && menu.includes(option.name), "Wrong language destination on " + lang + route);
+        assert.equal(link.includes('aria-current="page"'), option.lang === lang);
+        assert(page.includes('hrefLang="' + option.lang + '" ' + href), "Wrong language metadata on " + route);
       }
-      const selector = page.match(/<a [^>]*class="language-switch"[^>]*>/)?.[0];
-      assert(selector?.includes('href="' + alternate + route + '"'), "Wrong language destination on " + lang + route);
+      assert(page.includes('hrefLang="x-default" href="/' + route + '"'), "Wrong default language on " + route);
     }
-    const language = prefix ? "zh" : "en";
+    for (const page of [home, about]) {
+      assert(page.includes(copy.wangName[language]), "Missing investigator name on " + lang);
+    }
     assert(home.includes('id="about"') && home.includes('id="catalog"'), "Missing original homepage anchors");
     for (const [page, title, description] of [[home, copy.siteTitle, copy.description], [about, copy.about, copy.aboutMeta]]) {
       assert(page.includes("<title>" + title[language]), "Missing title " + lang);
@@ -89,4 +105,4 @@ if (process.argv.includes("--built")) {
 }
 
 console.log("Verified Chinese and English copy for " + ids.size + " datasets" +
-  (process.argv.includes("--built") ? " and all ten static pages." : "."));
+  (process.argv.includes("--built") ? " and all localized static pages." : "."));

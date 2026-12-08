@@ -1,0 +1,4 @@
+{
+  "en": { "name": "English", "short": "EN", "lang": "en", "path": "/" },
+  "zh": { "name": "繁體中文", "short": "繁中", "lang": "zh-Hant", "path": "/zh/" }
+}

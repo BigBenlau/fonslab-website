@@ -125,7 +125,7 @@
   },
   "teamText": {
     "zh": "項目由澳門大學周笑波特聘教授與王也助理教授共同帶領。團隊的研究背景涵蓋分散式系統、區塊鏈與金融科技。",
-    "en": "Prof. Xiaobo Zhou and Prof. Ye Wang of the University of Macau lead the project. Their research spans distributed systems, blockchain and financial technology."
+    "en": "Prof. Xiaobo Zhou and Prof. Kanye Ye Wang of the University of Macau lead the project. Their research spans distributed systems, blockchain and financial technology."
   },
   "handbook": {
     "zh": "研究指南",
@@ -412,8 +412,8 @@
     "en": "L4 replay guide"
   },
   "switchLanguage": {
-    "zh": "切換至英文",
-    "en": "Switch to Traditional Chinese"
+    "zh": "選擇語言",
+    "en": "Choose language"
   },
   "hour": {
     "zh": "小時（UTC）",
@@ -701,7 +701,7 @@
   },
   "wangName": {
     "zh": "王也助理教授",
-    "en": "Prof. Ye Wang"
+    "en": "Prof. Kanye Ye Wang"
   },
   "wangPosition": {
     "zh": "澳門大學電腦及資訊科學系助理教授",

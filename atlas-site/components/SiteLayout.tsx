@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FooterGuideLink, Navigation, Wordmark } from "./Navigation";
-import { basePath, labels, type Locale } from "@/lib/i18n";
+import { basePath, labels, locales, type Locale } from "@/lib/i18n";
 import "@/app/globals.css";
 
 export function pageMetadata(locale: Locale, page: "home" | "about" | "docs" | "data" | "guide"): Metadata {
@@ -19,7 +19,12 @@ export function pageMetadata(locale: Locale, page: "home" | "about" | "docs" | "
     title,
     description,
     icons: { icon: "/favicon.svg" },
-    alternates: { languages: { en: "/" + suffix, "zh-Hant": "/zh/" + suffix, "x-default": "/" + suffix } },
+    alternates: {
+      languages: {
+        ...Object.fromEntries(Object.values(locales).map(({ lang, path }) => [lang, path + suffix])),
+        "x-default": basePath("en") + suffix,
+      },
+    },
   };
 }
 
@@ -27,7 +32,7 @@ export function SiteLayout({ locale, children }: { locale: Locale; children: Rea
   const t = labels(locale);
   const root = basePath(locale);
   return (
-    <html lang={locale === "zh" ? "zh-Hant" : "en"}>
+    <html lang={locales[locale].lang}>
       <body>
         <a className="skip" href="#main">{t.skip}</a>
         <Navigation locale={locale} />

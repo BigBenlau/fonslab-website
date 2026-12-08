@@ -1,6 +1,9 @@
 import copy from "./copy.json";
+import locales from "./locales.json";
 
-export type Locale = "zh" | "en";
+export { locales };
+export type Locale = keyof typeof locales;
+export const localeCodes = Object.keys(locales) as Locale[];
 export type Labels = Record<keyof typeof copy, string>;
 
 export function labels(locale: Locale): Labels {
@@ -10,7 +13,7 @@ export function labels(locale: Locale): Labels {
 }
 
 export function basePath(locale: Locale) {
-  return locale === "zh" ? "/zh/" : "/";
+  return locales[locale].path;
 }
 
 export const networkNames = {
