@@ -125,7 +125,7 @@
   },
   "teamText": {
     "zh": "項目由澳門大學周笑波特聘教授與王也助理教授共同帶領。團隊的研究背景涵蓋分散式系統、區塊鏈與金融科技。",
-    "en": "Prof. Xiaobo Zhou and Dr. Ye Wang of the University of Macau lead the project. Their research spans distributed systems, blockchain and financial technology."
+    "en": "Prof. Xiaobo Zhou and Prof. Ye Wang of the University of Macau lead the project. Their research spans distributed systems, blockchain and financial technology."
   },
   "handbook": {
     "zh": "研究指南",
@@ -701,7 +701,7 @@
   },
   "wangName": {
     "zh": "王也助理教授",
-    "en": "Dr. Ye Wang"
+    "en": "Prof. Ye Wang"
   },
   "wangPosition": {
     "zh": "澳門大學電腦及資訊科學系助理教授",
@@ -712,8 +712,8 @@
     "en": "He earned a Doctor of Science degree and an MSc in Robotics, Systems and Control at ETH Zurich, following a BSc in Microelectronics at Peking University."
   },
   "wangResearch": {
-    "zh": "王博士研究區塊鏈、DeFi、分散式系統、資訊安全與隱私保護。這些研究有助於理解鏈上交易與合約事件在數位金融研究中的意義。",
-    "en": "Dr. Wang studies blockchain, DeFi, distributed systems, information security and privacy. This background helps researchers interpret transactions and contract events in digital finance."
+    "zh": "王教授研究區塊鏈、DeFi、分散式系統、資訊安全與隱私保護。這些研究有助於理解鏈上交易與合約事件在數位金融研究中的意義。",
+    "en": "Prof. Wang studies blockchain, DeFi, distributed systems, information security and privacy. This background helps researchers interpret transactions and contract events in digital finance."
   },
   "facultyLink": {
     "zh": "澳門大學個人頁",
