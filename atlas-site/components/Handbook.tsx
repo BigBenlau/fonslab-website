@@ -1,3 +1,4 @@
+import { ReplayLesson } from "./ReplayLesson";
 import Link from "next/link";
 import datasets from "@/lib/datasets.json";
 import { basePath, labels, networkNames, type Locale } from "@/lib/i18n";
@@ -41,7 +42,8 @@ export function Handbook({ locale }: { locale: Locale }) {
                     <div><dt>{t.storage}</dt><dd>{d.storage[locale]}</dd></div>
                     <div><dt>{t.check}</dt><dd>{d.check[locale]}</dd></div>
                   </dl>
-                  <Link className="text-link" href={root + "data/?network=" + d.network + "&dataset=" + d.id}>
+                  <Link className="text-link" href={root + "datasets/" + d.network + "/" + d.id + "/"}>{t.dataDetails}</Link>
+                  {" · "}<Link className="text-link" href={root + "data/?network=" + d.network + "&dataset=" + d.id}>
                     {t.seeFiles}
                   </Link>
                 </article>
@@ -50,9 +52,11 @@ export function Handbook({ locale }: { locale: Locale }) {
           ))}
           <section id="replay">
             <h2 id="sequence">{t.replay}</h2>
+            <ReplayLesson locale={locale}/>
             <h3>{t.checkpoint}</h3>
             <p>{t.start}</p>
             <pre><code>hl-node --chain Mainnet compute-l4-snapshots state.rmp book.json</code></pre>
+            <Link className="text-link" href={root + "data/?network=hypercore&dataset=abci-state"}>{t.findSnapshot}</Link>
             <h3>{t.events}</h3>
             <p>{t.apply}</p>
             <h3>{t.verify}</h3>

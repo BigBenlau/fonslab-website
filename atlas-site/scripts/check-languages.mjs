@@ -11,7 +11,7 @@ const concepts = [
   "Order Status", "Node Fills by Block", "node_fills_by_block", "[user, fill]", "Transaction Receipts",
   "SHA-256", "UTC", "JSONL", "ZIP", "DEFLATE", "UTF-8", ".rmp", "compute-l4-snapshots",
   "block_number", "snapshotHeight", "raw_book_diff", "update.origSz", "update.newSz",
-  "transactionIndex", "blockHash", "manifest.json", "DeFi",
+  "transactionIndex", "blockHash", "snapshotTimeUtc", "publishedAt", "manifest.json", "DeFi",
 ];
 
 function checkPair(key, pair) {
@@ -31,6 +31,11 @@ for (const d of datasets) {
   const id = d.network + "-" + d.id;
   assert(!ids.has(id), "Duplicate dataset " + id);
   ids.add(id);
+  assert(d.schema.length && d.example, id + " needs fields and a labelled example");
+  for (const row of d.schema) {
+    assert(row.field && row.type);
+    checkPair(id + "." + row.field, row.description);
+  }
   for (const key of ["priority", "unit", "fields", "key", "storage", "check", "summary"]) {
     checkPair(id + "." + key, d[key]);
   }
@@ -54,10 +59,32 @@ if (process.argv.includes("--built")) {
     const dictionaryHeader = docs.match(/<header class="topbar"[\s\S]*?<\/header>/)?.[0];
     assert(dictionaryHeader?.includes(guideLink) && docs.split(guideLink).length === 2,
       "The dictionary should link to the download guide only in the top navigation on " + lang);
-    for (const [route, page] of [["", home], ["about/", about], ["docs/", docs], ["data/", data], ["guide/", guide]]) {
+    const pages = new Map([["", home], ["about/", about], ["docs/", docs], ["data/", data], ["guide/", guide]]);
+    for (const d of datasets) {
+      const route = "datasets/" + d.network + "/" + d.id + "/";
+      const detail = output(prefix, route);
+      pages.set(route, detail);
+      assert(detail.includes("<title>" + d.title) && detail.includes(copy.sampleNotice[language]), route);
+      for (const id of ["overview", "coverage", "schema", "sample", "downloads", "checks", "related", "citation"]) {
+        assert(detail.includes('id="' + id + '"') && detail.includes('href="#' + id + '"'), route + " missing " + id);
+      }
+    }
+    assert.equal(pages.size, 13);
+    for (const [route, page] of pages) {
+      assert.equal(page.match(/<h1\b/g)?.length, 1, "Missing or duplicate main heading " + route);
+      assert(page.includes('name="description"') && page.includes('property="og:title"'), route);
+      for (const [, href] of page.matchAll(/<a [^>]*?href="([^"]+)"/g)) {
+        if (!href.startsWith("#") && !href.startsWith("/")) continue;
+        const url = new URL(href, "https://example.org/" + prefix + route);
+        if (url.pathname.startsWith("/archive/")) continue;
+        const target = url.pathname.replace(/^\/(zh\/)?/, "");
+        const targetPage = pages.get(target);
+        assert(targetPage, "Missing internal link " + href + " on " + route);
+        if (url.hash) assert(targetPage.includes('id="' + url.hash.slice(1) + '"'), "Bad anchor " + href + " on " + route);
+      }
       assert(page.includes('<html lang="' + lang + '"'), "Unexpected HTML language " + lang);
       const header = page.match(/<nav id="main-nav"[\s\S]*?<\/nav>/)?.[0] ?? "";
-      assert.equal(header.match(/<a /g)?.length, 5, "Unexpected navigation size " + route);
+      assert.equal(header.match(/<a /g)?.length, 7, "Unexpected navigation size " + route);
       assert(header.includes('href="/' + prefix + 'about/"'), "Missing About page link " + route);
       const menu = page.match(/<details class="language-switch"[\s\S]*?<\/details>/)?.[0] ?? "";
       assert(menu.includes(copy.switchLanguage[language]) && menu.includes(short), "Missing language selector on " + lang + route);
@@ -81,8 +108,14 @@ if (process.argv.includes("--built")) {
       assert(page.includes("<title>" + title[language]), "Missing title " + lang);
       assert(page.includes('name="description" content="' + description[language] + '"'), "Missing page description " + lang);
     }
-    for (const section of ["team", "audience", "regions", "scope"]) {
+    for (const section of ["infrastructure", "challenge", "catalog", "research", "quality", "audience", "about"]) {
+      assert(home.includes('id="' + section + '"'), "Missing home section " + section);
+    }
+    for (const section of ["approach", "team", "audience", "regions", "scope"]) {
       assert(about.includes('id="' + section + '"'), "Missing About section " + section);
+    }
+    for (const item of ["zhouPosition", "wangPosition", "zhouName", "wangName", "principal", "coPrincipal"]) {
+      assert(about.includes(copy[item][language]), "Missing team information " + item);
     }
     for (const profile of ["waynexzhou", "wangye"]) {
       assert(about.includes('href="https://fic.um.edu.mo/people/' + profile + '/"'), "Missing university profile " + profile);
@@ -90,14 +123,15 @@ if (process.argv.includes("--built")) {
     for (const d of datasets) {
       const id = d.network + "-" + d.id;
       assert(guide.includes('href="/' + prefix + 'data/?network=' + d.network + '&dataset=' + d.id + '"'), "Missing guide link " + id);
-      assert(home.includes('href="/' + prefix + 'docs/#' + id + '"'), "Missing homepage link " + id);
+      const href = 'href="/' + prefix + 'datasets/' + d.network + '/' + d.id + '/"';
+      assert(home.includes(href) && docs.includes(href), "Missing dataset page link " + id);
       assert(docs.includes('id="' + id + '"'), "Missing data dictionary entry " + id);
       assert(docs.includes('href="/' + prefix + 'data/?network=' + d.network + '&dataset=' + d.id + '"'), "Missing download link " + id);
     }
     for (const page of [home, docs, data]) {
       assert(page.includes('href="/' + prefix + 'guide/"'), "Missing guide entry on " + lang);
     }
-    for (const section of ["datasets", "browser", "terminal", "verify", "catalog"]) {
+    for (const section of ["datasets", "browser", "terminal", "verify", "ethereum-check", "catalog"]) {
       assert(guide.includes('id="' + section + '"') && guide.includes('href="#' + section + '"'), "Missing guide chapter " + section);
     }
     assert(data.includes('href="/' + prefix + 'docs/#replay"'), "Missing replay link");
@@ -105,4 +139,4 @@ if (process.argv.includes("--built")) {
 }
 
 console.log("Verified Chinese and English copy for " + ids.size + " datasets" +
-  (process.argv.includes("--built") ? " and all localized static pages." : "."));
+  (process.argv.includes("--built") ? " and all 26 localized static pages." : "."));

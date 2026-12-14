@@ -29,39 +29,39 @@
   },
   "docs": {
     "zh": "資料字典",
-    "en": "Data dictionary"
+    "en": "Data Dictionary"
   },
   "downloads": {
     "zh": "下載目錄",
     "en": "Downloads"
   },
   "tagline": {
-    "zh": "金融研究與鏈上資料基礎設施",
+    "zh": "用於金融研究的鏈上資料",
     "en": "On-chain data for financial research"
   },
   "siteTitle": {
-    "zh": "Atlas Finance AI｜面向金融研究的資料基礎設施",
-    "en": "Atlas Finance AI | Financial Data Infrastructure for Research"
+    "zh": "Atlas Finance AI · 面向機構研究的鏈上資料基礎設施",
+    "en": "Atlas Finance AI · On-chain Data Infrastructure for Institutional Research"
   },
   "description": {
     "zh": "Atlas Finance AI 為金融機構與研究團隊整理 Ethereum 主網和 Hyperliquid HyperCore 歷史原始資料。查閱資料規格、發佈狀態與校驗方式。",
     "en": "Explore how Atlas Finance AI prepares historical Ethereum Mainnet and Hyperliquid HyperCore records for financial research. Check formats, availability and checksums."
   },
   "intro": {
-    "zh": "鏈上原始資料",
-    "en": "Raw on-chain data"
+    "zh": "數位資產資料基礎設施",
+    "en": "Digital asset data infrastructure"
   },
   "headline": {
-    "zh": "面向金融研究的",
-    "en": "Financial Data Infrastructure"
+    "zh": "面向機構研究的",
+    "en": "On-chain data infrastructure"
   },
   "accent": {
-    "zh": "資料基礎設施",
-    "en": "for Research"
+    "zh": "鏈上資料基礎設施",
+    "en": "for institutional research."
   },
   "lead": {
-    "zh": "Atlas Finance AI 致力於為金融機構與研究團隊建設鏈上資料基礎設施。現階段專注於 Ethereum 主網及 Hyperliquid HyperCore 的歷史原始資料整理與交付。",
-    "en": "Atlas Finance AI develops on-chain data infrastructure for financial institutions and research teams. Our initial focus is historical raw data from Ethereum Mainnet and Hyperliquid HyperCore."
+    "zh": "金融研究需要具備可追溯性、可核驗性及可重現性的資料基礎。Atlas Finance AI 為金融機構與研究團隊建設鏈上資料基礎設施，專注於 Ethereum 主網及 Hyperliquid HyperCore 的歷史原始紀錄。",
+    "en": "Financial research depends on data that can be traced, verified and reproduced. Atlas Finance AI develops infrastructure for financial institutions and research teams to work with historical on-chain records from Ethereum Mainnet and Hyperliquid HyperCore."
   },
   "browse": {
     "zh": "查看下載目錄",
@@ -76,32 +76,24 @@
     "en": "Sunlight through a glass atrium reveals layers of architectural detail"
   },
   "catalogLabel": {
-    "zh": "歷史資料",
-    "en": "Historical data"
+    "zh": "資料涵蓋範圍",
+    "en": "Our Data Coverage"
   },
   "catalog": {
-    "zh": "資料目錄",
-    "en": "Dataset catalog"
+    "zh": "涵蓋兩種不同區塊鏈環境的歷史資料。",
+    "en": "Historical data across two distinct blockchain environments."
   },
   "select": {
     "zh": "點選資料集名稱查看欄位規格。檔案上架後，可按資料集分開下載。每個 ZIP 內含一份 JSONL 資料檔或原生 .rmp 快照。",
     "en": "Select a dataset to see its fields. Once published, each dataset can be downloaded separately as a ZIP containing a JSONL file or a native .rmp snapshot."
   },
-  "ethLabel": {
-    "zh": "執行層資料",
-    "en": "Execution layer"
-  },
   "ethText": {
-    "zh": "區塊保留交易雜湊的順序。透過交易紀錄與收據，可核對交易雙方、金額、執行結果和 logs[] 中的事件。",
-    "en": "Blocks preserve transaction hashes in order. Transactions identify the parties and amounts. Receipts record execution results and events in logs[]."
-  },
-  "hlLabel": {
-    "zh": "L4 逐筆訂單簿",
-    "en": "L4 order book"
+    "zh": "研究交易如何被納入 Ethereum 區塊、執行並留下紀錄。",
+    "en": "Examine how transactions are included, executed and recorded on Ethereum."
   },
   "hlText": {
-    "zh": "以 ABCI State 為起點，重播 Raw Book Diffs，以 Order Status 補充訂單屬性，並用 Node Fills by Block 核對帳戶成交。",
-    "en": "Start from ABCI State, replay Raw Book Diffs, add order attributes from Order Status and check account fills against Node Fills by Block."
+    "zh": "重建歷史訂單簿，逐筆檢視掛單事件的先後順序。",
+    "en": "Reconstruct historical order books and examine the sequence of individual order events."
   },
   "facade": {
     "zh": "層層相疊的玻璃與石材建築立面",
@@ -121,7 +113,7 @@
   },
   "team": {
     "zh": "研究團隊",
-    "en": "Research Team"
+    "en": "Our Research Team"
   },
   "teamText": {
     "zh": "項目由澳門大學周笑波特聘教授與王也助理教授共同帶領。團隊的研究背景涵蓋分散式系統、區塊鏈與金融科技。",
@@ -132,8 +124,8 @@
     "en": "Research guide"
   },
   "useData": {
-    "zh": "把原始資料接入研究流程",
-    "en": "Working with raw data"
+    "zh": "探索研究資料",
+    "en": "Explore Our Data"
   },
   "readFirst": {
     "zh": "先確認紀錄粒度、欄位單位和缺口，再選擇符合研究需要的資料分區。",
@@ -148,8 +140,8 @@
     "en": "Explore the fields, partitions and checks for eight datasets. See available files and time windows in"
   },
   "chapters": {
-    "zh": "字典章節",
-    "en": "Dictionary sections"
+    "zh": "本頁章節",
+    "en": "On this page"
   },
   "replay": {
     "zh": "重建 L4 訂單簿",
@@ -204,8 +196,8 @@
     "en": "Initialize the book"
   },
   "start": {
-    "zh": "選擇目標高度之前或同一高度的 ABCI State。用相容版本的 hl-node 從高度 H 的狀態匯出 L4 快照，保留每個價位的掛單順序。",
-    "en": "Choose an ABCI State at or before the target height. Use a compatible hl-node to extract the L4 snapshot at height H and preserve order priority within each price level."
+    "zh": "選擇不晚於研究起點的最近一份適用 ABCI State。記下 snapshotHeight（H）與 snapshotTimeUtc，使用相容版本的 hl-node 從該狀態匯出 L4 快照，保留每個價位的掛單順序。以下指令以 state.rmp 代表解壓後的檔名。",
+    "en": "Choose the nearest suitable ABCI State at or before the start of your study. Record snapshotHeight (H) and snapshotTimeUtc. Use a compatible hl-node to extract the L4 snapshot, preserving priority at each price. Replace state.rmp with the extracted filename."
   },
   "events": {
     "zh": "逐區塊重播",
@@ -236,16 +228,16 @@
     "en": "Coverage"
   },
   "boundsText": {
-    "zh": "Ethereum 每個資料集按 UTC 日切分，HyperCore 按 UTC 小時切分。時間含起點、不含終點，區塊範圍包含首末高度。重播時先核對快照高度，若快照早於目標時段，須補齊中間的變動和訂單狀態。",
-    "en": "Each Ethereum dataset is partitioned by UTC day and each HyperCore dataset by UTC hour. Time windows include the start and exclude the end. Block ranges include both endpoints. If a snapshot predates your target window, include all intervening book diffs and order statuses for replay."
+    "zh": "Ethereum 按 UTC 日分檔，HyperCore 事件按 UTC 小時分檔。時段含起點、不含終點，區塊範圍包含首末高度。ABCI State 以 snapshotHeight 識別單一區塊，snapshotTimeUtc 記錄該區塊時間。",
+    "en": "Ethereum files cover UTC days. HyperCore events cover UTC hours. Time windows include the start and exclude the end. Block ranges include both endpoints. ABCI State identifies one block by snapshotHeight and its time by snapshotTimeUtc."
   },
   "integrity": {
     "zh": "檔案完整性",
     "en": "File integrity"
   },
   "integrityText": {
-    "zh": "下載頁與外部 manifest.json 列出 ZIP 的 SHA-256。解壓後，使用包內 manifest.json 的 memberSha256 核對資料檔。每個資料集在同一市場及時段只保留一份檔案。更正後下載網址不變，請以最新校驗碼核對。",
-    "en": "The download page and external manifest.json list the SHA-256 of the ZIP. After extraction, verify the data file against memberSha256 in the enclosed manifest.json. Each dataset has one file per scope and time window. Corrections keep the same URL. Check the latest checksum after downloading."
+    "zh": "用下載頁或外部 manifest.json 的 sha256 核對 ZIP，再以 memberSha256 驗證解壓後的檔案。更正同一高度或時段的資料時，網址維持不變。請保存兩組校驗碼以識別使用的檔案。",
+    "en": "Check the ZIP against sha256 on the download page or in the external manifest.json, then verify the extracted file against memberSha256. Corrections keep the URL for the same height or time window. Save both hashes to identify the copy used."
   },
   "archive": {
     "zh": "資料檔案庫",
@@ -256,8 +248,8 @@
     "en": "Historical data downloads"
   },
   "downloadIntro": {
-    "zh": "每個 ZIP 只含一項資料集。Ethereum 按 UTC 日下載，HyperCore 按 UTC 小時下載。選取網路與資料集，再指定日期或小時。",
-    "en": "Each ZIP contains one dataset. Download Ethereum by UTC day or HyperCore by UTC hour. Select a network and dataset, then choose a date or hour."
+    "zh": "Ethereum 紀錄按 UTC 日、HyperCore 事件按 UTC 小時、ABCI State 按區塊高度選取。每份 ZIP 只含一項資料集。",
+    "en": "Choose Ethereum records by UTC day, HyperCore events by UTC hour or ABCI State by block height. Each ZIP contains one dataset."
   },
   "staticCatalog": {
     "zh": "查看原始檔案目錄",
@@ -291,10 +283,6 @@
     "zh": "全部分區",
     "en": "All partitions"
   },
-  "date": {
-    "zh": "涵蓋日期（UTC）",
-    "en": "Date (UTC)"
-  },
   "published": {
     "zh": "已發佈檔案",
     "en": "Published files"
@@ -316,8 +304,8 @@
     "en": "First release in preparation"
   },
   "emptyBody": {
-    "zh": "首批 Ethereum 資料包括 Blocks、Transactions 和 Transaction Receipts。HyperCore 首批資料包括 ABCI State、Raw Book Diffs、Order Status 和 Node Fills by Block。檔案核對完成後會列出下載連結和校驗碼。",
-    "en": "The first release covers Ethereum Blocks, Transactions and Transaction Receipts, plus HyperCore ABCI State, Raw Book Diffs, Order Status and Node Fills by Block. Download links and checksums will appear after verification."
+    "zh": "現可查閱 Ethereum 與 HyperCore 的資料規格。檔案通過核驗並發佈後，這裡會列出下載連結及校驗碼。",
+    "en": "Specifications are available for Ethereum and HyperCore. Verified files and their checksums will appear here as they are published."
   },
   "adjust": {
     "zh": "可調整日期、小時、網路或分區，查看其他檔案。",
@@ -352,16 +340,12 @@
     "en": "Block batches"
   },
   "snapshotHeight": {
-    "zh": "快照高度",
-    "en": "Snapshot height"
+    "zh": "區塊高度",
+    "en": "Block number"
   },
   "blocks": {
     "zh": "區塊範圍",
     "en": "Block range"
-  },
-  "details": {
-    "zh": "來源、校驗碼與缺口",
-    "en": "Source, checksum and gaps"
   },
   "filename": {
     "zh": "下載檔名",
@@ -433,11 +417,11 @@
   },
   "guide": {
     "zh": "下載指南",
-    "en": "Download guide"
+    "en": "Download Guide"
   },
   "guideIntro": {
-    "zh": "選擇 Ethereum 的每日資料或 HyperCore 的每小時資料。每個 ZIP 只含一項資料集，可用瀏覽器或命令列下載，再以 SHA-256 驗證。",
-    "en": "Choose daily Ethereum data or hourly HyperCore data. Download one dataset per ZIP in your browser or terminal, then verify it with SHA-256."
+    "zh": "按 UTC 日選取 Ethereum 資料、按 UTC 小時選取 HyperCore 事件，或按區塊高度選取 ABCI State。下載 ZIP 後以 SHA-256 核對檔案。",
+    "en": "Choose Ethereum records by UTC day, HyperCore events by UTC hour or ABCI State by block height. Download a ZIP and verify it with SHA-256."
   },
   "guideChoose": {
     "zh": "選擇資料集",
@@ -472,8 +456,8 @@
     "en": "The first files are being prepared. Explore the datasets below. File counts will appear here as each dataset is published."
   },
   "guideChooseHint": {
-    "zh": "點選資料集可查看已發佈的時段。檔案數包含有缺口的時段，下載前請查看涵蓋狀態。",
-    "en": "Select a dataset to see its published time windows. Counts include files with gaps, so check coverage before downloading."
+    "zh": "選取資料集查看檔案。數量包含有缺口的檔案，下載前請核對涵蓋範圍。",
+    "en": "Select a dataset to view its files. Counts include files with gaps. Check coverage before downloading."
   },
   "guideUnavailable": {
     "zh": "尚未上架",
@@ -484,20 +468,20 @@
     "en": "For L4 replay, choose an ABCI State at or before your target height. From snapshotHeight + 1, include every intervening Raw Book Diffs and Order Status block. Use Node Fills by Block to reconcile executions without subtracting fills twice."
   },
   "guidePick": {
-    "zh": "選擇資料集和時段",
-    "en": "Select a dataset and time window"
+    "zh": "選擇分區",
+    "en": "Select a partition"
   },
   "guidePickText": {
-    "zh": "從上方點選資料集，選擇市場或分區，再指定 UTC 日期。HyperCore 還可選小時。例如 09:00 涵蓋 09:00 至 10:00，結束時間不計入。",
-    "en": "Follow a dataset link above, choose a market or partition, then select a UTC date. For HyperCore, choose an hour too. For example, 09:00 covers 09:00 up to but excluding 10:00."
+    "zh": "Ethereum 按 UTC 日選取。HyperCore 事件的 09:00 檔案涵蓋至 10:00 前。只填開始日期會選取當天，填寫結束日期可將範圍擴展至該日。ABCI State 可按高度查找，亦可選取不晚於指定 UTC 時間的最近快照。",
+    "en": "Choose a UTC day for Ethereum. For HyperCore events, 09:00 covers the hour up to but excluding 10:00. A start date alone selects one day. Add an end date to include that day and all intervening dates. Find ABCI State by height or choose the nearest snapshot at or before a UTC time."
   },
   "guideInspect": {
     "zh": "確認檔案涵蓋範圍",
     "en": "Check coverage"
   },
   "guideInspectText": {
-    "zh": "核對時段、區塊高度和檔案大小。展開「來源、校驗碼與缺口」查看缺漏時段。需要連續重播時，請選「涵蓋完整」的檔案並確認相鄰高度連續。",
-    "en": "Review the time window, block heights and file size. Expand “Source, checksum and gaps” to inspect missing intervals. For uninterrupted replay, choose “Complete” files and check that adjacent height ranges are contiguous."
+    "zh": "查看區塊高度、UTC 時間與大小。展開檔案詳情查看校驗碼和缺口。連續重播前，核對相鄰檔案的區塊高度是否銜接。",
+    "en": "Review block heights, the UTC time and file size. Expand the file details for checksums and gaps. For uninterrupted replay, check that adjacent block ranges are contiguous."
   },
   "guideSave": {
     "zh": "儲存 ZIP 和校驗碼",
@@ -516,12 +500,12 @@
     "en": "Use the latest complete ZIP"
   },
   "guideCustom": {
-    "zh": "貼入自選時段的網址",
+    "zh": "使用目錄中的其他網址",
     "en": "Use a URL from the catalog"
   },
   "guideLive": {
-    "zh": "選取已上架的資料集，可直接複製其最新完整 ZIP 的指令。請先確認分區和 UTC 時段。",
-    "en": "Choose a published dataset for a ready-to-copy command for its latest complete ZIP. Confirm the partition and UTC window first."
+    "zh": "選取資料集及分區中高度最高的完整快照，或最近的完整時段，下載前核對高度或 UTC 時段。",
+    "en": "Choose the highest complete snapshot or the latest complete time window for a dataset and partition. Check the height or UTC window before downloading."
   },
   "guideVerifyText": {
     "zh": "先用作業系統對應的指令計算 ZIP 的 SHA-256，與下載頁或外部 manifest.json 的 sha256 比對，英文字母不分大小寫。以下以 atlas.zip 為例，若從瀏覽器下載，請換成實際檔名。",
@@ -544,8 +528,8 @@
     "en": "Read UTF-8 JSONL one JSON object at a time. Each HyperCore event line represents a block and may contain an empty events array. Open the binary ABCI State .rmp with compatible node tooling."
   },
   "guideIndexText": {
-    "zh": "自動下載時先讀取 catalog.json 的 releases 陣列。按 network、dataset、scope、startUtc 和 endUtc 選取一筆，並檢查 coverage 和 gaps。時間含起點、不含終點。",
-    "en": "For automated downloads, read the releases array in catalog.json. Match network, dataset, scope, startUtc and endUtc, then check coverage and gaps. Each window includes its start and excludes its end."
+    "zh": "在 catalog.json 按 network、dataset 及 scope 篩選。ABCI State 使用 snapshotHeight 和 snapshotTimeUtc。事件及 Ethereum 使用 startUtc（含）與 endUtc（不含）。核對 coverage 和 gaps。publishedAt 代表發佈時間。",
+    "en": "In catalog.json, match network, dataset and scope. For ABCI State, use snapshotHeight and snapshotTimeUtc. For events and Ethereum, select startUtc (inclusive) and endUtc (exclusive). Check coverage and gaps. The publishedAt field records the publication time."
   },
   "guideUrlText": {
     "zh": "以 catalog.json 所在目錄為基準，從選中的紀錄組合相對路徑。請沿用清單內的檔名和路徑。",
@@ -580,8 +564,8 @@
     "en": "Save the catalog above as catalog.json. On macOS or Linux with jq installed, run this command to list complete Ethereum receipts ZIP files. Each line shows the UTC start, relative path and SHA-256. No output means there are no matching files."
   },
   "infra": {
-    "zh": "資料基礎設施",
-    "en": "Data infrastructure"
+    "zh": "資料基礎設施概覽",
+    "en": "Our Data Infrastructure"
   },
   "collectionTitle": {
     "zh": "原始資料採集",
@@ -596,16 +580,16 @@
     "en": "Data Organization"
   },
   "organisationText": {
-    "zh": "依資料集和 UTC 時段分檔，保留原始欄位、時間精度和事件順序。",
-    "en": "We group records by dataset and UTC window, preserving native fields, timestamp precision and event order."
+    "zh": "紀錄按 UTC 日或小時分檔，狀態快照按高度識別。我們保留原始欄位、時間精度與事件順序。",
+    "en": "We group records by UTC day or hour and identify state snapshots by height. We retain original fields, timestamp precision and event order."
   },
   "integrityTitle": {
-    "zh": "資料完整性",
-    "en": "Data Integrity"
+    "zh": "資料核驗",
+    "en": "Data Verification"
   },
   "integrityBody": {
-    "zh": "每份發佈清單列出來源、涵蓋範圍、已知缺口及 SHA-256 校驗碼，方便核對檔案。",
-    "en": "Each manifest lists the source, coverage, known gaps and SHA-256 checksums so researchers can verify their files."
+    "zh": "我們核對時間與區塊邊界，列明已知缺口，並分別計算資料檔與 ZIP 的 SHA-256 校驗碼。",
+    "en": "We check time and block boundaries, record known gaps and calculate SHA-256 checksums for the data file and its ZIP."
   },
   "statusError": {
     "zh": "暫時無法取得檔案發佈狀態。",
@@ -628,28 +612,28 @@
     "en": "{count} with known gaps"
   },
   "researchBlock": {
-    "zh": "區塊鏈研究",
-    "en": "Blockchain Research"
+    "zh": "Ethereum 研究",
+    "en": "Ethereum Research"
   },
   "researchBlockBody": {
-    "zh": "透過區塊雜湊和交易索引，研究者可以核對交易在區塊中的位置，再從收據確認執行結果。",
-    "en": "Researchers can use block hashes and transaction indices to locate transactions within a block, then check the receipts for execution outcomes."
+    "zh": "將交易與區塊和收據配對，核對交易位置、執行結果及實際消耗的 gas。",
+    "en": "Match a transaction to its block and receipt. Check its position, execution result and gas used."
   },
   "researchMarket": {
     "zh": "市場微觀結構研究",
     "en": "Market Microstructure"
   },
   "researchMarketBody": {
-    "zh": "研究者可從 HyperCore 快照及逐筆訂單變動重建 L4 訂單簿，觀察同一價位的排隊順序。",
-    "en": "Researchers can reconstruct an L4 order book from a HyperCore snapshot and individual order changes to study queue priority at a given price."
+    "zh": "從 ABCI State 開始，依序重播 Raw Book Diffs，核對 Order Status，觀察排隊順序的變化。",
+    "en": "Start with ABCI State. Replay Raw Book Diffs in order and check Order Status to trace changes in queue priority."
   },
   "researchDefi": {
     "zh": "去中心化金融研究（DeFi）",
     "en": "DeFi Research"
   },
   "researchDefiBody": {
-    "zh": "研究者可依合約地址篩選 Ethereum 收據中的事件，解碼代幣轉移紀錄，追蹤 DeFi 協議的資金流向。",
-    "en": "Researchers can filter Ethereum receipt logs by contract address and decode token transfers to trace funds moving through a DeFi protocol."
+    "zh": "按合約地址篩選 Ethereum 收據日誌，解碼轉帳事件，對照多筆交易的金額及交易雙方。",
+    "en": "Filter Ethereum receipt logs by contract address. Decode transfer events and compare the amounts and counterparties across transactions."
   },
   "aboutMore": {
     "zh": "認識研究團隊與服務對象",
@@ -672,8 +656,8 @@
     "en": "Reproducing a study often means finding the same transactions across separate node files, aligning timestamps with block heights and checking for missing records."
   },
   "missionApproach": {
-    "zh": "Atlas Finance AI 先從 Ethereum 主網與 Hyperliquid HyperCore 的歷史原始資料著手。我們保留原始欄位與事件順序，依固定的 UTC 時段分檔，並把來源、涵蓋範圍、已知缺口和校驗碼寫入發佈清單。",
-    "en": "Atlas Finance AI focuses first on historical records from Ethereum Mainnet and Hyperliquid HyperCore. We preserve original fields and event order, group files by UTC window and document sources, coverage, known gaps and checksums in each manifest."
+    "zh": "我們將每個檔案追溯至節點原始紀錄。Ethereum 以 UTC 日分檔，HyperCore 事件按 UTC 小時整理，ABCI State 對應特定區塊高度。發佈清單記錄來源、涵蓋範圍及校驗碼。",
+    "en": "We trace each file back to its node records. Ethereum data follows UTC days, HyperCore events follow UTC hours and each ABCI State is tied to a specific block height. A manifest records the source, coverage and checksums."
   },
   "principal": {
     "zh": "項目負責人",
@@ -688,8 +672,8 @@
     "en": "Prof. Xiaobo Zhou"
   },
   "zhouPosition": {
-    "zh": "澳門大學特聘教授、電腦及資訊科學系系主任",
-    "en": "Distinguished Professor and Head of the Department of Computer and Information Science, University of Macau"
+    "zh": "澳門大學計算機科學系特聘教授",
+    "en": "Distinguished Professor, Department of Computer Science, University of Macau"
   },
   "zhouEducation": {
     "zh": "南京大學電腦科學博士。",
@@ -704,8 +688,8 @@
     "en": "Prof. Kanye Ye Wang"
   },
   "wangPosition": {
-    "zh": "澳門大學電腦及資訊科學系助理教授",
-    "en": "Assistant Professor, Department of Computer and Information Science, University of Macau"
+    "zh": "澳門大學計算機科學系助理教授",
+    "en": "Assistant Professor, Department of Computer Science, University of Macau"
   },
   "wangEducation": {
     "zh": "蘇黎世聯邦理工學院博士、機器人系統與控制碩士，北京大學微電子學士。",
@@ -757,7 +741,7 @@
   },
   "regional": {
     "zh": "區域發展",
-    "en": "Regional Development"
+    "en": "Our Regional Perspective"
   },
   "macau": {
     "zh": "澳門",
@@ -790,5 +774,397 @@
   "scopeBody": {
     "zh": "Atlas Finance AI 現階段專注於研究用途的歷史原始資料。我們不提供交易執行、資產託管、支付服務或投資建議。",
     "en": "Atlas Finance AI focuses on historical raw data for research. We do not provide trade execution, asset custody, payment services or investment advice."
+  },
+  "specs": {
+    "zh": "查看資料規格",
+    "en": "View Data Specifications"
+  },
+  "explore": {
+    "zh": "探索資料集",
+    "en": "Explore Datasets"
+  },
+  "guides": {
+    "zh": "使用指南",
+    "en": "Guides"
+  },
+  "ethTutorial": {
+    "zh": "Ethereum 交易核對",
+    "en": "Ethereum Transaction Verification"
+  },
+  "l4Tutorial": {
+    "zh": "HyperCore L4 重建",
+    "en": "HyperCore L4 Reconstruction"
+  },
+  "networks": {
+    "zh": "資料來源",
+    "en": "Data sources"
+  },
+  "partitioning": {
+    "zh": "分檔方式",
+    "en": "Partitioning"
+  },
+  "formats": {
+    "zh": "檔案格式",
+    "en": "File formats"
+  },
+  "checkType": {
+    "zh": "完整性校驗",
+    "en": "Checksums"
+  },
+  "frequency": {
+    "zh": "UTC 日、小時或區塊高度",
+    "en": "UTC day, hour or block height"
+  },
+  "challenge": {
+    "zh": "金融研究面對的資料挑戰",
+    "en": "The Challenge"
+  },
+  "challengeTitle": {
+    "zh": "公開的區塊鏈資料，仍然面對研究使用上的挑戰。",
+    "en": "Public blockchain data is difficult to use consistently in financial research."
+  },
+  "fragmented": {
+    "zh": "資料分散",
+    "en": "Fragmented Records"
+  },
+  "fragmentedBody": {
+    "zh": "交易記錄呼叫的內容，收據顯示執行結果，區塊則確定交易順序。研究人員需要把三者逐一對應。",
+    "en": "A transaction records the intended call. Its receipt shows what happened, and the block places it in sequence. Researchers have to match all three."
+  },
+  "reconstruct": {
+    "zh": "歷史狀態重建",
+    "en": "Historical Reconstruction"
+  },
+  "reconstructBody": {
+    "zh": "一次缺失的掛單變動就可能影響同價位的排隊順序。重建訂單簿需要明確的起始狀態及其後連續的事件。",
+    "en": "A missing order update can change the queue at a price level. Rebuilding the book requires a known starting state and every subsequent change."
+  },
+  "reproducible": {
+    "zh": "研究可重現性",
+    "en": "Research Reproducibility"
+  },
+  "reproducibleBody": {
+    "zh": "另一支團隊要重現研究，需確認來源、時間邊界、區塊高度，以及當時使用的檔案內容。",
+    "en": "To repeat a study, another team needs the source, time boundaries, block heights and a way to identify the exact file used."
+  },
+  "dataDetails": {
+    "zh": "查看資料集詳情",
+    "en": "View Dataset Details"
+  },
+  "byHeight": {
+    "zh": "按區塊高度",
+    "en": "By block height"
+  },
+  "hyperCadence": {
+    "zh": "快照按區塊高度 · 事件按 UTC 小時",
+    "en": "Snapshots by block height · Hourly events (UTC)"
+  },
+  "questionBlock": {
+    "zh": "一筆交易如何執行？",
+    "en": "How was a transaction executed?"
+  },
+  "questionMarket": {
+    "zh": "訂單簿如何逐步變化？",
+    "en": "How did the order book evolve?"
+  },
+  "questionDefi": {
+    "zh": "資產如何在協議中流轉？",
+    "en": "How did assets move through a protocol?"
+  },
+  "quality": {
+    "zh": "資料品質管理方法",
+    "en": "Our Approach to Data Quality"
+  },
+  "qualityHeading": {
+    "zh": "我們如何整理可供研究核驗的歷史資料。",
+    "en": "How we prepare historical records for reproducible research."
+  },
+  "deliveryTitle": {
+    "zh": "檔案交付",
+    "en": "File Delivery"
+  },
+  "deliveryBody": {
+    "zh": "每份 ZIP 包含一個資料檔及 manifest.json。研究者可以單獨選取所需資料，核對來源與校驗碼。",
+    "en": "Each ZIP contains a single data file and manifest.json. Researchers can select just the records they need and verify the source and checksums."
+  },
+  "approach": {
+    "zh": "研究與技術方法",
+    "en": "Our Approach"
+  },
+  "institutionsMore": {
+    "zh": "透過區塊時間及收據中的交易雜湊，確認報告時段內實際納入的交易。",
+    "en": "Use block timestamps and transaction hashes in receipts to check which transactions fall within a reporting window."
+  },
+  "universitiesMore": {
+    "zh": "將發佈清單與校驗碼隨實驗結果保存，方便其他實驗室核對輸入資料。",
+    "en": "Save the manifest and checksums alongside experimental results to let another lab verify the inputs."
+  },
+  "quantMore": {
+    "zh": "比對相同市場和區塊高度的掛單變動與帳戶成交回報，研究執行結果及排隊位置。",
+    "en": "Match order updates with account fills at the same market and height to study execution and queue position."
+  },
+  "developersMore": {
+    "zh": "測試匯入程序如何處理空區塊、缺失時段或含有多筆事件的收據。",
+    "en": "Test how an importer handles an empty block, a missing interval or a receipt with several events."
+  },
+  "docsMeta": {
+    "zh": "查閱 Ethereum 主網及 Hyperliquid HyperCore 檔案的欄位、識別碼、單位、核對方式及 L4 訂單簿重建方法。",
+    "en": "Look up fields, identifiers, units and checks for Ethereum Mainnet and Hyperliquid HyperCore archives, including L4 order book replay."
+  },
+  "snapshotUtc": {
+    "zh": "快照時間（UTC）",
+    "en": "Snapshot time (UTC)"
+  },
+  "legacyTime": {
+    "zh": "舊版快照 · 未提供精確 UTC 時間",
+    "en": "Legacy snapshot · Exact UTC time unavailable"
+  },
+  "invalidEntries": {
+    "zh": "已略過 {count} 筆異常紀錄，目錄可能不完整。",
+    "en": "Invalid records excluded from the catalog · {count}. Some files may be missing."
+  },
+  "publishedAt": {
+    "zh": "發佈時間（UTC）",
+    "en": "Published (UTC)"
+  },
+  "recent": {
+    "zh": "最近發佈",
+    "en": "Latest publication"
+  },
+  "window": {
+    "zh": "涵蓋時段（UTC）",
+    "en": "Time window (UTC)"
+  },
+  "fromDate": {
+    "zh": "開始日期（UTC）",
+    "en": "From (UTC)"
+  },
+  "throughDate": {
+    "zh": "結束日期（UTC）",
+    "en": "Through (UTC)"
+  },
+  "before": {
+    "zh": "不晚於此時間的最近快照（UTC）",
+    "en": "Nearest snapshot at or before (UTC)"
+  },
+  "snapshotFrom": {
+    "zh": "開始時間（UTC）",
+    "en": "From time (UTC)"
+  },
+  "snapshotTo": {
+    "zh": "截至時間（UTC，不含）",
+    "en": "Until time (UTC, exclusive)"
+  },
+  "badRange": {
+    "zh": "請核對起訖時間。",
+    "en": "Check the start and end of the range."
+  },
+  "allCoverage": {
+    "zh": "全部狀態",
+    "en": "All coverage"
+  },
+  "size": {
+    "zh": "檔案大小",
+    "en": "Size"
+  },
+  "format": {
+    "zh": "檔案格式",
+    "en": "Format"
+  },
+  "selection": {
+    "zh": "已選取",
+    "en": "Selected"
+  },
+  "selectAll": {
+    "zh": "選取所有符合條件的檔案",
+    "en": "Select all matching files"
+  },
+  "resetSelection": {
+    "zh": "取消選取",
+    "en": "Clear selection"
+  },
+  "copyUrls": {
+    "zh": "複製連結",
+    "en": "Copy links"
+  },
+  "copyUrl": {
+    "zh": "複製連結",
+    "en": "Copy link"
+  },
+  "copyHash": {
+    "zh": "複製校驗碼",
+    "en": "Copy checksum"
+  },
+  "manualCopy": {
+    "zh": "請選取並複製下方文字。",
+    "en": "Select and copy the text below."
+  },
+  "openDetails": {
+    "zh": "檔案詳情",
+    "en": "File details"
+  },
+  "overview": {
+    "zh": "資料概覽",
+    "en": "Overview"
+  },
+  "schema": {
+    "zh": "欄位規格",
+    "en": "Schema"
+  },
+  "sample": {
+    "zh": "資料示例",
+    "en": "Sample Data"
+  },
+  "sampleNotice": {
+    "zh": "以下為模擬欄位節錄，僅示範格式，不會列入下載清單。",
+    "en": "Illustrative fields only. This synthetic excerpt shows the format and is excluded from the download catalog."
+  },
+  "snapshotSample": {
+    "zh": "以下示範二進位 .rmp 快照的清單欄位。請用相容的節點工具讀取狀態。",
+    "en": "This excerpt illustrates the manifest for a binary .rmp snapshot. Read the state with a compatible node tool."
+  },
+  "related": {
+    "zh": "相關資料集",
+    "en": "Related Datasets"
+  },
+  "checks": {
+    "zh": "品質核對",
+    "en": "Quality Checks"
+  },
+  "citation": {
+    "zh": "研究引用",
+    "en": "Citation"
+  },
+  "citeBody": {
+    "zh": "引用時請記錄 Atlas Finance AI、網路、資料集、分區、來源、版本、檔名、兩組 SHA-256 及取得日期。另列出 UTC 時段，快照則記錄 snapshotHeight 和 snapshotTimeUtc。相同網址的資料可能會更正，請保存發佈清單。",
+    "en": "Cite Atlas Finance AI, network, dataset, scope, source, schema version, filename, both SHA-256 hashes and retrieval date. Include the UTC window or, for snapshots, snapshotHeight and snapshotTimeUtc. Save the manifest because corrections can replace the file at the same URL."
+  },
+  "fieldType": {
+    "zh": "型別",
+    "en": "Type"
+  },
+  "meaning": {
+    "zh": "含義與單位",
+    "en": "Meaning and units"
+  },
+  "viewFiles": {
+    "zh": "查看下載",
+    "en": "View downloads"
+  },
+  "legacyHint": {
+    "zh": "時間篩選不包含未核實區塊時間的舊快照。",
+    "en": "Time filters exclude legacy snapshots without a verified block time."
+  },
+  "publishedSpan": {
+    "zh": "資料涵蓋範圍",
+    "en": "Data coverage"
+  },
+  "ethStep1": {
+    "zh": "確認交易位置",
+    "en": "Identify the transaction"
+  },
+  "ethCheck1": {
+    "zh": "選用同一 UTC 日的 Blocks、Transactions 及 Transaction Receipts。將 blockHash 與區塊雜湊比對，把 transactionIndex 轉為整數，核對 transactions[transactionIndex] 是否等於交易雜湊。",
+    "en": "Use the same UTC day for Blocks, Transactions and Transaction Receipts. Match blockHash to the block hash. Read transactionIndex as an integer and confirm that transactions[transactionIndex] equals the transaction hash."
+  },
+  "ethStep2": {
+    "zh": "核對執行結果與用量",
+    "en": "Check execution and gas"
+  },
+  "ethCheck2": {
+    "zh": "用 transactionHash 配對收據，再核對 blockHash 和 transactionIndex。Byzantium 之後，status 為 1 表示成功，0 表示失敗。本筆交易的實際用量見 gasUsed。更早的收據只有狀態根，沒有 status。",
+    "en": "Join the receipt by transactionHash and verify its blockHash and transactionIndex. For post-Byzantium receipts, status 1 means success and 0 means failure. Use gasUsed for this transaction. Earlier receipts record a state root instead of status."
+  },
+  "ethStep3": {
+    "zh": "追蹤合約事件",
+    "en": "Trace contract events"
+  },
+  "ethCheck3": {
+    "zh": "依序讀取 logs[]，核對合約地址及事件主題，以合約 ABI 解碼 data。比較金額前先確認代幣的小數位數。",
+    "en": "Read logs[] in order. Match the contract address and event topics, then decode data with the contract’s ABI. Confirm the token’s decimals before comparing amounts."
+  },
+  "simulation": {
+    "zh": "互動示例 · 模擬資料",
+    "en": "Interactive example · Simulated data"
+  },
+  "l4Example": {
+    "zh": "選取重播所需檔案",
+    "en": "Choose files for a replay"
+  },
+  "l4Intro": {
+    "zh": "研究 BTC 永續合約在 10:15 至 11:00 UTC 的訂單簿。起始 ABCI State 的區塊高度 H 對應 09:57:23，須選取兩個小時的事件，包括研究開始前的銜接時段。",
+    "en": "Study the BTC perpetual order book from 10:15 to 11:00 UTC. Block H at 09:57:23 is the starting ABCI State. Select both event hours, including the interval before the study starts."
+  },
+  "l4Gap": {
+    "zh": "事件缺口",
+    "en": "Missing updates"
+  },
+  "l4Missing": {
+    "zh": "漏選銜接檔",
+    "en": "Missing bridge files"
+  },
+  "l4Full": {
+    "zh": "選齊輸入",
+    "en": "Complete inputs"
+  },
+  "l4Start": {
+    "zh": "起始狀態",
+    "en": "Starting state"
+  },
+  "l4Target": {
+    "zh": "研究時段",
+    "en": "Study window"
+  },
+  "l4Ready": {
+    "zh": "示例涵蓋所需區塊。請從 H + 1 開始，核對事件順序，再將結果與下一份可用快照比對。即使檔案齊備，仍須驗證重播結果。",
+    "en": "The example covers all required blocks. Begin at H + 1, check event order and compare your result with the next available snapshot. File coverage alone does not verify the replay."
+  },
+  "l4GapBody": {
+    "zh": "09:58 至 10:00 UTC 缺少 Raw Book Diffs，其後的事件無法還原起始隊列。請另選已核驗快照或其他時段。",
+    "en": "Raw Book Diffs are missing from 09:58 to 10:00 UTC. The later events cannot recover the starting queue. Choose another verified snapshot or a different window."
+  },
+  "l4MissingBody": {
+    "zh": "請加入 09:00 UTC 的 Raw Book Diffs 和 Order Status 檔案，只套用高度 H 之後的事件，包括 10:00 前的變動。",
+    "en": "Include the 09:00 UTC Raw Book Diffs and Order Status files. Apply only events after height H, including those before 10:00."
+  },
+  "l4Fills": {
+    "zh": "以 Node Fills by Block 核對成交，僅依 Raw Book Diffs 更新掛單餘量，避免重複扣減。",
+    "en": "Use Node Fills by Block to reconcile executions. Apply size changes only once, from Raw Book Diffs."
+  },
+  "showFull": {
+    "zh": "查看完整下載目錄",
+    "en": "Open full catalog"
+  },
+  "coverageNote": {
+    "zh": "起訖時間只標示資料範圍，請逐檔核對期間是否有缺口。",
+    "en": "The boundaries do not guarantee continuous coverage. Check each file for gaps."
+  },
+  "copyCommands": {
+    "zh": "複製 curl 指令",
+    "en": "Copy curl commands"
+  },
+  "citationList": {
+    "zh": "下載清單（JSON）",
+    "en": "Download list (JSON)"
+  },
+  "snapshotListing": {
+    "zh": "ABCI State 快照",
+    "en": "ABCI State Snapshots"
+  },
+  "guideMulti": {
+    "en": "Select multiple files to see their combined size. Export the JSON list with source links and SHA-256 checksums, or copy the download URLs or curl commands. Changing filters keeps your selection on this page.",
+    "zh": "勾選多份檔案即可查看總大小。可匯出含來源連結和 SHA-256 校驗碼的 JSON 清單，也可複製下載網址或 curl 指令。在本頁切換篩選條件時會保留勾選。"
+  },
+  "findSnapshot": {
+    "zh": "查找 ABCI State 快照",
+    "en": "Find an ABCI State snapshot"
+  },
+  "unpublished": {
+    "zh": "這項資料集尚無已發佈檔案。可先查閱資料規格。",
+    "en": "This dataset has no published files yet. You can review the specifications in the meantime."
+  },
+  "replayHour": {
+    "zh": "事件檔",
+    "en": "Event files"
   }
 }

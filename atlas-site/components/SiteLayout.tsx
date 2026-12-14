@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FooterGuideLink, Navigation, Wordmark } from "./Navigation";
 import { basePath, labels, locales, type Locale } from "@/lib/i18n";
 import "@/app/globals.css";
+import "@/app/archive.css";
 
 export function pageMetadata(locale: Locale, page: "home" | "about" | "docs" | "data" | "guide"): Metadata {
   const t = labels(locale);
@@ -11,11 +12,16 @@ export function pageMetadata(locale: Locale, page: "home" | "about" | "docs" | "
     home: [t.siteTitle, t.description],
     about: [t.about + " · Atlas Finance AI", t.aboutMeta],
     guide: [t.guide + " · Atlas Finance AI", t.guideIntro],
-    docs: [t.docs + " · Atlas Finance AI", t.description],
+    docs: [t.docs + " · Atlas Finance AI", t.docsMeta],
     data: [t.downloadTitle + " · Atlas Finance AI", t.downloadIntro],
   };
   const [title, description] = meta[page];
+  return localizedMetadata(locale, suffix, title, description);
+}
+
+export function localizedMetadata(locale: Locale, suffix: string, title: string, description: string): Metadata {
   return {
+    openGraph: { title, description, type: "website", locale: locale === "zh" ? "zh_TW" : "en_US" },
     title,
     description,
     icons: { icon: "/favicon.svg" },

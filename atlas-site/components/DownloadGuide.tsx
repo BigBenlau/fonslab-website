@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Copy, Download } from "lucide-react";
+import { newestFirst } from "@/lib/catalog";
 import { archiveBaseUrl, catalogUrl } from "@/lib/archive";
 import datasets from "@/lib/datasets.json";
 import { basePath, labels, networkNames, type Locale } from "@/lib/i18n";
-import { useCatalog, type Release } from "@/lib/useCatalog";
+import { CatalogProvider, useCatalog, type Release } from "@/lib/useCatalog";
 
 const listReceipts = `jq -r '
   .releases[]
@@ -45,7 +46,7 @@ function Terminal({ releases, locale }: { releases: Release[]; locale: Locale })
     if (r.format !== "zip" || r.coverage !== "complete" || r.gaps.length) continue;
     const key = [r.network, r.dataset, r.scope].join("/");
     const previous = latest.get(key);
-    if (!previous || r.startUtc > previous.startUtc) latest.set(key, r);
+    if (!previous || newestFirst(r, previous) < 0) latest.set(key, r);
   }
   const file = latest.get(choice);
   const url = file ? new URL(archiveBaseUrl + file.path + "/" + file.fileName, window.location.href).href : "ZIP_URL";
@@ -60,7 +61,7 @@ function Terminal({ releases, locale }: { releases: Release[]; locale: Locale })
           <select value={choice} onChange={(event) => setChoice(event.target.value)}>
             <option value="">{t.guideCustom}</option>
             {Array.from(latest, ([key, r]) =>
-              <option key={key} value={key}>{datasets.find((d) => d.id === r.dataset)?.title} · {r.scope} · {r.startUtc}</option>
+              <option key={key} value={key}>{datasets.find((d) => d.id === r.dataset)?.title} · {r.scope} · {r.snapshotHeight === undefined ? r.startUtc : "#" + r.snapshotHeight + " · " + (r.snapshotTimeUtc ?? t.legacyTime)}</option>
             )}
           </select>
         </label>
@@ -72,12 +73,16 @@ function Terminal({ releases, locale }: { releases: Release[]; locale: Locale })
 }
 
 export function DownloadGuide({ locale }: { locale: Locale }) {
+  return <CatalogProvider><GuideBody locale={locale}/></CatalogProvider>;
+}
+
+function GuideBody({ locale }: { locale: Locale }) {
   const root = basePath(locale);
   const t = labels(locale);
-  const { releases, error, retry } = useCatalog();
+  const { releases, invalid, error, retry } = useCatalog();
   const chapters = [
     ["datasets", t.guideChoose], ["browser", t.guideBrowser], ["terminal", t.guideShell],
-    ["verify", t.guideVerify], ["catalog", t.guideCatalog],
+    ["verify", t.guideVerify], ["ethereum-check", t.ethTutorial], ["catalog", t.guideCatalog],
   ];
   const counts = new Map<string, number>();
   for (const r of releases ?? []) counts.set(r.dataset, (counts.get(r.dataset) ?? 0) + 1);
@@ -106,11 +111,12 @@ export function DownloadGuide({ locale }: { locale: Locale }) {
         <div className="docs-body">
           <section id="datasets">
             <h2>{t.guideChoose}</h2>
+            {invalid > 0 && <p className="warning" role="alert">{t.invalidEntries.replace("{count}", String(invalid))}</p>}
             {error ? <div className="guide-status" role="alert">{t.error} <button onClick={retry}>{t.retry}</button></div>
               : <p className="guide-status" role="status">{releases === null ? t.loading : releases.length ? t.guideChooseHint : t.guideWaiting}</p>}
             {(["ethereum", "hypercore"] as const).map((network) => (
               <div className="guide-group" key={network}>
-                <h3>{networkNames[network]} <span>{network === "ethereum" ? t.guideDaily : t.guideHourly}</span></h3>
+                <h3>{networkNames[network]} <span>{network === "ethereum" ? t.guideDaily : t.hyperCadence}</span></h3>
                 <ul>
                   {datasets.filter((d) => d.network === network).map((d) => (
                     <li key={d.id}>
@@ -137,6 +143,7 @@ export function DownloadGuide({ locale }: { locale: Locale }) {
               {[[t.guidePick, t.guidePickText], [t.guideInspect, t.guideInspectText], [t.guideSave, t.guideSaveText]].map(([title, text]) =>
                 <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
             </ol>
+            <p>{t.guideMulti}</p>
             <Link className="text-link" href={root + "data/"}>{t.browse}</Link>
           </section>
           <Terminal releases={releases ?? []} locale={locale} />
@@ -153,6 +160,14 @@ export function DownloadGuide({ locale }: { locale: Locale }) {
             <p>{t.guideExtractText}</p>
             <Command command="unzip atlas.zip -d atlas-data" locale={locale} />
             <p>{t.guideReadText}</p>
+          </section>
+          <section id="ethereum-check">
+            <h2>{t.ethTutorial}</h2>
+            <ol className="guide-steps">
+              {[[t.ethStep1, t.ethCheck1], [t.ethStep2, t.ethCheck2], [t.ethStep3, t.ethCheck3]].map(([title, body]) =>
+                <li key={title}><h3>{title}</h3><p>{body}</p></li>)}
+            </ol>
+            <Link className="text-link" href={root + "datasets/ethereum/receipts/"}>Transaction Receipts <ArrowRight size={16}/></Link>
           </section>
           <section id="catalog">
             <h2>{t.guideCatalog}</h2>

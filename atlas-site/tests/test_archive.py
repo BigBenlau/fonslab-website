@@ -197,33 +197,96 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             archive.inspect_file(self.file, descriptor())
 
-    def test_hourly_checkpoint_preserves_native_state(self):
+    def snapshot(self, height=100, timestamp="2025-01-01T00:01:23.456123789Z"):
         state = self.root / "state.rmp"
         state.write_bytes(b"\x81\xa4test\x01")
-        meta = descriptor(dataset="abci-state", scope="mainnet", kind="snapshot", snapshotHeight=100,
+        meta = descriptor(dataset="abci-state", scope="mainnet", kind="snapshot",
+                          snapshotHeight=height, snapshotTimeUtc=timestamp,
                           expectedSha256=hashlib.sha256(state.read_bytes()).hexdigest())
+        del meta["startUtc"], meta["endUtc"]
+        return state, meta
+
+    def test_native_snapshots_share_an_hour_without_overwriting(self):
+        state, meta = self.snapshot()
         info = archive.publish(self.store, state, meta)
-        self.assertEqual(info["format"], "zip")
-        self.assertEqual(info["fileName"], "hypercore-abci-state-mainnet-2025-01-01T00Z.zip")
-        folder = self.store / "published" / info["path"]
-        self.assertTrue(info["memberName"].endswith(".rmp"))
+        self.assertEqual(info["fileName"], "hypercore-abci-state-mainnet-100.zip")
+        self.assertEqual(info["path"], "hypercore/abci-state/mainnet/100")
+        self.assertEqual(info["memberName"], "hypercore-abci-state-mainnet-100.rmp")
+        self.assertEqual(info["snapshotTimeUtc"], meta["snapshotTimeUtc"])
+        self.assertNotEqual(info["publishedAt"], info["snapshotTimeUtc"])
+        self.assertNotIn("startUtc", info)
+        self.assertNotIn("endUtc", info)
         self.assertEqual(self.read_member(info), state.read_bytes())
-        self.assertFalse((folder / "data.ndjson.gz").exists())
+        with zipfile.ZipFile(self.store / "published" / info["path"] / info["fileName"]) as f:
+            self.assertEqual(json.loads(f.read("manifest.json"))["snapshotTimeUtc"], meta["snapshotTimeUtc"])
+        second = archive.publish(self.store, state, dict(meta, snapshotHeight=101,
+                                 snapshotTimeUtc="2025-01-01T00:30:00Z"))
         self.assertEqual(archive.publish(self.store, state, meta), info)
-        corrected = archive.publish(self.store, state, dict(meta, snapshotHeight=101))
-        self.assertEqual(corrected["fileName"], info["fileName"])
-        self.assertEqual(corrected["snapshotHeight"], 101)
+        self.assertEqual(self.catalog(), [second, info])
+        archive.publish(self.store, self.file, descriptor())
+        self.assertEqual(len(self.catalog()), 3)
+        self.assertEqual(self.read_member(info), state.read_bytes())
+
+    def test_snapshot_correction_by_height_and_legacy_url(self):
+        state, meta = self.snapshot()
+        old = archive.initialize(self.store)
+        folder = old / "hypercore/abci-state/mainnet/2025-01-01T000000Z_2025-01-01T010000Z"
+        folder.mkdir(parents=True)
+        legacy = folder / "hypercore-abci-state-mainnet-2025-01-01T00Z.zip"
+        legacy.write_bytes(b"existing")
+        archive.replace_catalog(self.store, old, {"formatVersion": 1, "releases": [
+            dict(descriptor(dataset="abci-state", scope="mainnet", kind="snapshot", snapshotHeight=100),
+                 path=str(folder.relative_to(old)), fileName=legacy.name)]})
+        first = archive.publish(self.store, state, meta)
+        state.write_bytes(b"\x81\xa4test\x02")
+        corrected = archive.publish(self.store, state, dict(meta,
+                                    expectedSha256=hashlib.sha256(state.read_bytes()).hexdigest()))
+        self.assertEqual(first["path"], corrected["path"])
+        self.assertEqual(first["fileName"], corrected["fileName"])
+        self.assertNotEqual(first["sha256"], corrected["sha256"])
         self.assertEqual(self.catalog(), [corrected])
-        self.assertEqual(len(list(folder.glob("*.zip"))), 1)
-        archive.publish(self.store, state, dict(meta, snapshotHeight=101,
-                        startUtc="2025-01-01T01:00:00Z", endUtc="2025-01-01T02:00:00Z"))
-        self.assertEqual(len(self.catalog()), 2)
-        for changes in ({"snapshotHeight": -1}, {"expectedSha256": "0"*64}, {"expectedRecords": 2}):
+        self.assertEqual(legacy.read_bytes(), b"existing")
+        self.assertEqual(self.read_member(corrected), state.read_bytes())
+
+    def test_snapshot_requires_block_timestamp_and_checksum(self):
+        state, meta = self.snapshot()
+        for changes in ({"snapshotHeight": -1}, {"expectedSha256": "0"*64}, {"expectedRecords": 2},
+                        {"snapshotTimeUtc": "2025-02-30T00:00:00Z"}, {"snapshotTimeUtc": "2025-01-01"},
+                        {"startUtc": "2025-01-01T00:00:00Z"}, {"scope": "perp-btc"}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
-                archive.publish(self.store, state, dict(meta, **changes))
+                archive.inspect_file(state, dict(meta, **changes))
+        for key in ("snapshotTimeUtc", "snapshotHeight", "expectedSha256"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                archive.inspect_file(state, {k: v for k, v in meta.items() if k != key})
+        with self.assertRaises(ValueError):
+            archive.publish(self.store, state, {k: v for k, v in meta.items() if k != "snapshotTimeUtc"})
+        self.assertFalse((self.store / "published" / "catalog.json").exists())
         state.write_bytes(b"")
         with self.assertRaises(ValueError):
             archive.inspect_file(state, dict(meta, expectedSha256=hashlib.sha256(b"").hexdigest()))
+
+    def test_dataset_examples_match_the_partition_rules(self):
+        definitions = json.loads((Path(__file__).parents[1] / "lib/datasets.json").read_text(encoding="utf-8"))
+        for dataset in definitions:
+            name = dataset["id"]
+            row = dataset["example"]
+            with self.subTest(dataset=name):
+                if name == "abci-state":
+                    _, meta = self.snapshot(row["snapshotHeight"], row["snapshotTimeUtc"])
+                    self.assertEqual(archive.data_filename(meta), row["fileName"])
+                    continue
+                if dataset["network"] == "ethereum":
+                    meta = descriptor(network="ethereum", dataset=name, scope="mainnet",
+                                      kind="extracted" if name == "logs" else "native",
+                                      startUtc="2026-12-01T00:00:00Z", endUtc="2026-12-02T00:00:00Z",
+                                      chain={"chainId": 1, "firstBlock": 100, "lastBlock": 100,
+                                             "finalizedHeight": 100, "finalizedHash": "0x" + "a" * 64})
+                else:
+                    meta = descriptor(dataset=name, startUtc="2026-12-01T09:00:00Z", endUtc="2026-12-01T10:00:00Z",
+                                      blockRange={"firstBlock": 900000001, "lastBlock": 900000001})
+                path = self.root / (name + ".jsonl")
+                path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+                self.assertEqual(archive.inspect_file(path, meta)["records"], 1)
 
     def test_l4_block_batches_preserve_order_and_empty_blocks(self):
         samples = {

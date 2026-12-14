@@ -1,6 +1,6 @@
 # Atlas Finance AI 歷史資料下載站
 
-這個網站包括項目介紹、八項資料集的字典和下載目錄。Ethereum 主網資料與 Hyperliquid HyperCore 資料由團隊現有節點在站外匯出。正式檔案與 Git 原始碼分開保存。
+這個網站包括機構研究與團隊介紹、八項資料集的詳情、字典、研究教學和下載目錄。Ethereum 主網資料與 Hyperliquid HyperCore 資料由團隊現有節點在站外匯出。正式檔案與 Git 原始碼分開保存。
 
 ## Vercel
 
@@ -13,17 +13,34 @@
 | `/`、`/#about` | `/zh/`、`/zh/#about` | 資料基礎設施、研究用途和公司摘要 | [Home](components/Home.tsx) |
 | `/about/` | `/zh/about/` | 項目使命、研究團隊、服務對象、區域發展與產品範圍 | [About](components/About.tsx) |
 | `/#catalog` | `/zh/#catalog` | Ethereum 及 HyperCore 資料範圍 | [Home](components/Home.tsx) |
+| `/datasets/{network}/{dataset}/` | `/zh/datasets/{network}/{dataset}/` | 八項資料的涵蓋範圍、欄位、模擬片段、下載、檢查與引用 | [DatasetPage](components/DatasetPage.tsx) |
 | `/docs/` | `/zh/docs/` | 資料字典及 L4 重建指南 | [Handbook](components/Handbook.tsx) |
 | `/guide/` | `/zh/guide/` | 下載指南、可用檔案數、命令列與校驗步驟 | [DownloadGuide](components/DownloadGuide.tsx) |
 | `/data/` | `/zh/data/` | 下載篩選、發佈清單及檔案 | [DataPage](components/DataPage.tsx)、[DownloadCatalog](components/DownloadCatalog.tsx) |
 
-首頁、下載指南和下載頁共用 [useCatalog](lib/useCatalog.ts)，開啟頁面時讀取同一份清單。首頁分網路顯示已發佈檔案數及含已知缺口的數量。空清單與讀取失敗分開顯示。指南按資料集列出檔案數，命令列選單只列出各資料集及分區最新、涵蓋完整且沒有已知缺口的 ZIP。若要下載其他時段，請從下載目錄複製對應的 ZIP 連結。
+首頁、資料詳情、下載指南和下載頁共用 [useCatalog](lib/useCatalog.ts)，開啟頁面時讀取同一份清單。首頁分網路顯示已發佈檔案數及含已知缺口的數量。空清單與讀取失敗分開顯示。指南按資料集列出檔案數，命令列選單只列出各資料集及分區最新、涵蓋完整且沒有已知缺口的 ZIP。若要下載其他時段，請從下載目錄複製對應的 ZIP 連結。
+
+### 查找及引用檔案
+
+在 `/data/` 先選 `network`、`dataset`，或從單項資料頁的 `#downloads` 直接查找。日期、時間都以 UTC 解讀。語言選單保留查詢和錨點，勾選狀態只在當前頁面保留。
+
+| 用途 | 範例 |
+| --- | --- |
+| Ethereum 日檔，起訖日均包含，單填 day 只查當天 | `/data/?network=ethereum&dataset=blocks&day=2026-12-01&through=2026-12-03` |
+| HyperCore 事件，另可指定 scope、hour 及 coverage | `/data/?network=hypercore&dataset=raw-book-diffs&scope=perp-btc&day=2026-12-01&hour=09` |
+| 快照精確高度 | `/data/?network=hypercore&dataset=abci-state&height=900000000` |
+| 快照 UTC 範圍，含起點、不含終點 | `/data/?network=hypercore&dataset=abci-state&since=2026-12-01T09:00&until=2026-12-01T10:00` |
+| 不晚於研究起點的最近快照 | `/data/?network=hypercore&dataset=abci-state&at=2026-12-01T10:15` |
+
+上例中的時間與高度僅示範格式。快照列表依高度遞減，`at` 依已知的區塊時間選檔。若有相同時間取較高者。舊快照若無精確區塊時間，僅能依高度識別，時間篩選會略過。缺口會在檔案詳情標明，損壞的清單條目會被略過並計數。若所有有效資料都無法讀取，網站顯示讀取失敗及重試按鈕。
+
+可跨篩選條件勾選檔案，或勾選全部符合的結果（含尚未展開的列）。匯出 `atlas-downloads.json` 包含 `exportedAt` 及 `files`，每筆保留清單的欄位、`url` 及 `manifestUrl`。另可複製連結或 curl 指令。研究引用應保存檔名、來源、範圍或快照高度和時間、格式版本、校驗碼及下載日期。網址不變時，校驗碼可以區分更正前後的資料。
 
 ### 雙語維護
 
 網站文案位於 [copy.json](lib/copy.json)，兩種語言共用 [datasets.json](lib/datasets.json) 的英文檔名、資料集識別與順序。每次改動同時更新每項的 `zh` 和 `en`，逐段核對範圍、數值、單位、狀態及連結。原始清單中的來源、時間約定與缺口原因按發佈者提供的文字呈現。導覽列的語言下拉選單保留網址查詢條件與章節。[locales.json](lib/locales.json) 統一設定語言名稱、簡稱、HTML 語言標記與路徑前綴，供選單及搜尋引擎替代連結共用。新增語言時須同時提供對應頁面路由及完整翻譯，並擴充語意檢查。
 
-在 `atlas-site/` 執行 `npm run check:languages` 檢查成對欄位和技術用語。執行 `npm run build` 時自動執行這項檢查，並核對十個靜態頁面的語言、導覽、語言選單、字典錨點、團隊資料來源與下載連結。發佈前仍需人工比對兩版語意。
+在 `atlas-site/` 執行 `npm run check:languages` 檢查成對欄位和技術用語。執行 `npm run build` 時自動執行這項檢查，並核對 26 個靜態頁面的語言、導覽、語言選單、字典錨點、團隊資料來源與下載連結。發佈前仍需人工比對兩版語意。
 
 ### 連接自建資料儲存空間
 
@@ -103,6 +120,8 @@ git pull --ff-only && npm --prefix atlas-site run deploy
 
 ### HyperCore L4 重建
 
+網站 `/docs/#replay` 以 10:15–11:00 UTC 為模擬研究時段。若不晚於研究起點的最近適用快照為 09:57:23 的高度 H，須同時取得 09:00 與 10:00 兩組事件檔。先讀第一組中 H 之後的事件，再讀第二組直至 11:00 前。跨日同理。若缺少銜接檔案或中間區塊，不能宣稱重播已驗證。
+
 從 [Hyperliquid 節點](https://github.com/hyperliquid-dex/node) 匯出的 `periodic_abci_states/{date}/{height}.rmp` 選擇起始高度 H。使用與狀態相容的節點工具，執行 `hl-node --chain Mainnet compute-l4-snapshots state.rmp book.json`。保留各市場的個別掛單和同價位優先順序。從 H + 1 開始處理三份事件資料，各自依 block_number 和 events 的原序讀取。事件欄位見 [節點資料格式](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/nodes/l1-data-schemas)。
 
 Raw Book Diffs 的 new.sz 是新增量，update 先核對 origSz 再設為 newSz，remove 移除對應訂單。用 Order Status 核對狀態和訂單屬性，保留同區塊的多次變動。Node Fills by Block 用於核對帳戶成交，避免再次扣減掛單量。遇到缺塊、未知訂單、數量或順序不符時停止，從已驗證的快照重新開始。將結果與下一份狀態匯出的 L4 逐單核對。網站提供重建輸入，重播和狀態核對由資料使用者或站外流程執行。
@@ -121,30 +140,91 @@ Raw Book Diffs 的 new.sz 是新增量，update 先核對 origSz 再設為 newSz
 
 ## 下載單位與檔名
 
-每個 ZIP 只包含同一資料集的一個時段，使用 DEFLATE 壓縮並支援 ZIP64。包內有一份與 ZIP 同名的 UTF-8 `.jsonl` 資料檔和 `manifest.json`。ABCI State 則保留原始 `.rmp` 二進位內容。Ethereum 的日期為 UTC 日，HyperCore 的 `T00Z` 表示 00:00 至 01:00 UTC。快照高度由下載頁和清單中的 `snapshotHeight` 標示。
+每個 ZIP 只含一個資料集的一個分區，使用 DEFLATE 並支援 ZIP64。包內有一份同名資料檔和 `manifest.json`。所有資料均依實際核對結果發佈，不承諾固定快照間隔。
+
+| 網路及資料集 | 分區鍵 | 資料檔 |
+| --- | --- | --- |
+| Ethereum 主網 Blocks、Transactions、Transaction Receipts、Event Logs（延伸） | 所屬區塊時間的 UTC 日，`[startUtc, endUtc)` | UTF-8 `.jsonl` |
+| HyperCore Raw Book Diffs、Order Status、Node Fills by Block | `block_time` 的 UTC 整點小時，`[startUtc, endUtc)` | UTF-8 `.jsonl` |
+| HyperCore ABCI State | `snapshotHeight`，另保留對應的 `snapshotTimeUtc` | 原始二進位 `.rmp` |
 
 ```text
-ethereum-mainnet-blocks-2025-01-01.zip
-ethereum-mainnet-transactions-2025-01-01.zip
-ethereum-mainnet-receipts-2025-01-01.zip
-hypercore-abci-state-mainnet-2025-01-01T00Z.zip
-hypercore-raw-book-diffs-perp-btc-2025-01-01T00Z.zip
-hypercore-order-statuses-perp-btc-2025-01-01T00Z.zip
-hypercore-node-fills-by-block-perp-btc-2025-01-01T00Z.zip
+ethereum-mainnet-blocks-2026-12-01.zip
+ethereum-mainnet-transactions-2026-12-01.zip
+ethereum-mainnet-receipts-2026-12-01.zip
+ethereum-mainnet-logs-2026-12-01.zip
+hypercore-abci-state-mainnet-900000000.zip
+hypercore-raw-book-diffs-perp-btc-2026-12-01T10Z.zip
+hypercore-order-statuses-perp-btc-2026-12-01T10Z.zip
+hypercore-node-fills-by-block-perp-btc-2026-12-01T10Z.zip
 ```
+
+### 自建儲存目錄
+
+以下高度、時間、分區均為示例。只公開 `published/`，每個末層目錄放一份 ZIP 和一份外部 `manifest.json`。網站只依 `catalog.json` 列檔。若從另一台機器同步，須先傳 ZIP 和外部清單，再以原子替換方式更新 `catalog.json`。單獨上傳 ZIP 不會讓網站自動發現檔案。
+
+```text
+published/
+├── catalog.json
+├── ethereum/
+│   ├── blocks/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
+│   ├── transactions/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
+│   ├── receipts/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
+│   └── logs/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
+└── hypercore/
+    ├── abci-state/mainnet/
+    │   ├── 900000000/
+    │   │   ├── hypercore-abci-state-mainnet-900000000.zip
+    │   │   └── manifest.json
+    │   ├── 900010000/
+    │   └── 900020000/
+    ├── raw-book-diffs/perp-btc/2026-12-01T100000Z_2026-12-01T110000Z/
+    ├── order-statuses/perp-btc/2026-12-01T100000Z_2026-12-01T110000Z/
+    └── node-fills-by-block/perp-btc/2026-12-01T100000Z_2026-12-01T110000Z/
+```
+
+### 快照格式遷移
+
+先更新可同時讀取兩種快照格式的網站，再更新站外打包程式。沿用 `formatVersion: 1`。舊時段包及其網址保留，沒有核對過的區塊時間會標為未知。取得原始檔、來源雜湊與高度對應時間後，按高度重新發佈。同一高度的舊清單條目將由新條目取代，舊目錄會留在磁碟上。若兩者暫時同時出現在清單，網站優先顯示新的高度包。不要把舊小時的起點轉填為 `snapshotTimeUtc`。
 
 ## 匯出後的整理與發佈
 
-在站外按資料集與 UTC 時段分檔，每個檔案配一份批次描述。在 `atlas-site/` 執行以下指令。`check` 會試打包並回傳校驗結果，`publish` 會自行校驗、打包並更新下載目錄。兩者均需預留一份 ZIP 的暫存空間。
+在站外按資料集及對應的區塊高度或 UTC 時段分檔，每個檔案配一份批次描述。在 `atlas-site/` 執行以下指令。`check` 會試打包並回傳校驗結果，`publish` 會自行校驗、打包並更新下載目錄。兩者均需預留一份 ZIP 的暫存空間。
 
 ```sh
 python3 scripts/archive.py check batch.json export.jsonl
 python3 scripts/archive.py publish batch.json export.jsonl --store /srv/atlas-store
-python3 scripts/archive.py check state.json 10000.rmp
-python3 scripts/archive.py publish state.json 10000.rmp --store /srv/atlas-store
+python3 scripts/archive.py check state.json 900000000.rmp
+python3 scripts/archive.py publish state.json 900000000.rmp --store /srv/atlas-store
 ```
 
 JSONL 每行一個 JSON 物件。工具逐行核對 UTF-8、JSON、分區與總筆數，也接受舊版 gzip 輸入，在打包前解壓成 JSONL。`expectedSha256` 對應輸入檔的原始位元組。快照必須填入獨立取得的校驗碼，並在站外用相容的節點工具驗證狀態。
+
+### 狀態快照描述
+
+`state.json` 範例中的高度及時間為模擬值。實作時以節點紀錄確認 `snapshotHeight` 和實際區塊時間，保留來源精度（秒至小數 9 位，尾端 Z）。不能使用檔案建立時間、上傳時間或小時起點。以下佔位文字必須換成實際來源、相容的節點版本與經獨立核對的 64 位小寫十六進位 SHA-256。此工具只驗證描述、原始檔校驗碼和格式，無法從二進位檔獨立證明區塊時間。
+
+```json
+{
+  "network": "hypercore",
+  "dataset": "abci-state",
+  "scope": "mainnet",
+  "kind": "snapshot",
+  "snapshotHeight": 900000000,
+  "snapshotTimeUtc": "2026-12-01T09:57:23.456Z",
+  "schemaVersion": "<compatible node version>",
+  "source": "<verified node archive reference>",
+  "timeConvention": "UTC block time at snapshotHeight",
+  "expectedRecords": 1,
+  "expectedSha256": "<verified SHA-256 of the original .rmp>",
+  "coverage": "complete",
+  "gaps": []
+}
+```
+
+高度分區不接受 `startUtc`、`endUtc` 或 `blockRange`。同一小時可有多份不同高度。每份 ZIP 內包含 `hypercore-abci-state-mainnet-900000000.rmp`（示例）及 `manifest.json`。包內清單保留高度、區塊時間、資料來源、`schemaVersion` 與 `memberSha256`。完成 ZIP 後，外部清單和 `catalog.json` 另記錄 `fileName`、`path`、`format`、`bytes`、ZIP 的 `sha256` 和實際發佈時間 `publishedAt`。
+
+### 時間分區描述
 
 以下 `batch.json` 僅示範格式。時間採 UTC，含起點、不含終點。scope 使用穩定的英數小寫代碼，例如 mainnet 或 perp-btc。首末高度都包含在內。重播分區的每一行為一個區塊，保留 `block_number`、`events` 和 `block_time`。按 `block_time` 所在的 UTC 小時分檔，未帶時區的節點時間按 UTC 解讀。空區塊仍保留空陣列。完整分區須覆蓋連續高度，expectedRecords 是區塊行數。各事件檔使用相同的分區邊界，逐一核對來源是否完整。保留節點原始排序、時間精度及每一筆獨立撮合。
 
@@ -166,12 +246,11 @@ JSONL 每行一個 JSON 物件。工具逐行核對 UTF-8、JSON、分區與總�
 }
 ```
 
-- Ethereum 設 network=ethereum、scope=mainnet，dataset 分別為 blocks、transactions、receipts。startUtc 設為當日 00:00:00Z，endUtc 設為次日 00:00:00Z。以 chain 物件取代 blockRange，含 chainId（1）、firstBlock、lastBlock、finalizedHeight 及 finalizedHash（0x 加 64 個十六進位字元）。區塊雜湊及完整性取自本次站外核對。
+- Ethereum 設 network=ethereum、scope=mainnet，dataset 分別為 blocks、transactions、receipts 或 logs。startUtc 設為當日 00:00:00Z，endUtc 設為次日 00:00:00Z。以 chain 物件取代 blockRange，含 chainId（1）、firstBlock、lastBlock、finalizedHeight 及 finalizedHash（0x 加 64 個十六進位字元）。區塊雜湊及完整性取自本次站外核對。
 - Ethereum 區塊與收據採 native，交易採 native 或 extracted，事件日誌採 extracted。
 - HyperCore 事件使用 kind=native，dataset 可為 raw-book-diffs、order-statuses 或 node-fills-by-block，均須提供 blockRange。舊市場、逐筆成交、帳戶回報與 L2 版本仍保留原檔，兩個語言的目錄都只展示目前資料集。
-- 依上例建立 state.json 時，移除 blockRange，設 dataset=abci-state、kind=snapshot、scope=mainnet、snapshotHeight=10000、expectedRecords=1、coverage=complete、gaps=[]。填入快照適用的 UTC 整點小時、實際節點版本 schemaVersion、來源及 expectedSha256（64 位小寫十六進位）。每小時選一個在該小時開始時或之前的已驗證快照。若起始高度 H 早於目標時段，須從 H + 1 補齊中間時段的事件才能重建。
 - 若來源在區間內遺失資料，coverage 設為 partial，gaps 依序填入一或多個帶 startUtc、endUtc、reason 的物件。僅在已獨立確認整個時段確實無事件時，才能將零筆事件檔列為 complete。
-- 每個 network、dataset、scope 和 UTC 時段只發佈一個 ZIP。修正資料時用同一時段重新執行 `publish`，網址和檔名維持不變。相同內容可重試，內容變更時同步更新 ZIP、清單和 SHA-256。`schemaVersion` 描述資料欄位格式。
+- 每個 network、dataset、scope 和分區鍵只發佈一個 ZIP。修正資料時用同一高度或同一時段重新執行 `publish`，網址和檔名維持不變。相同內容可重試，內容變更時同步更新 ZIP、清單和 SHA-256。`schemaVersion` 描述資料欄位格式。
 - 發佈程式先在私有暫存目錄完成檢查與打包，再取得寫入鎖，逐檔替換 ZIP、manifest.json 和 catalog.json。若更新目錄失敗，程式會還原原有檔案。網站重新載入目錄即可看到更新。
 
 公開目錄 `catalog.json` 與外部 `/archive/{path}/manifest.json` 列出 `path`、`fileName` 和 ZIP 的 `sha256`。下載 `/archive/{path}/{fileName}` 後用 `shasum -a 256` 或 `sha256sum` 核對 ZIP，解壓後再以包內 `manifest.json` 的 `memberSha256` 核對資料檔。
@@ -180,7 +259,7 @@ JSONL 每行一個 JSON 物件。工具逐行核對 UTF-8、JSON、分區與總�
 
 [打包與驗證工具](scripts/archive.py) 使用 Python 3 標準函式庫。[自動化測試](tests/test_archive.py) 在暫存目錄產生模擬資料，核對 ZIP 內容、SHA-256、UTC 分區、資料集欄位、重複發佈及失敗還原。測試不連接節點，無法確認真實鏈上資料是否完整。
 
-在倉庫根目錄執行以下指令可逐項查看測試結果。若要一併檢查網站中英文文案，執行 `npm --prefix atlas-site test`。
+在倉庫根目錄執行以下指令可逐項查看測試結果。若要一併檢查中英文文案和[清單、日期篩選與跨時段重播](tests/catalog.test.mjs)，執行 `npm --prefix atlas-site test`。
 
 ```sh
 cd atlas-site
@@ -201,11 +280,11 @@ find outputs/archive-demo/published -name '*.zip' -exec unzip -l {} \;
 
 2026-12-04 以本地 Git 版本 02e2654 對照 fonslab.com 實際回傳的首頁。兩者依序是首屏、機構概要、投資路徑、四個投資領域、三項團隊優勢與聯絡區。從 Git 取出的 32 段概要欄位、卡片標題及描述皆可在官網正文找到。結論適用於可見首頁內容；線上建置版本的識別仍須由部署紀錄確認。參考 [FonsLab 官網](https://www.fonslab.com/) 與 [對照的 Git 版本](https://github.com/MirrorDM/fonslab-website/tree/02e2654e975b9f2139ba9ef9177651767f06ea65)。
 
-原站用暖白底、鼠尾草綠、襯線標題與建築攝影介紹投資業務。Atlas 沿用這組視覺語言，首屏說明研究用途，概要列介紹節點採集、資料整理和完整性核對，內容卡片連到資料字典。下載目錄成為主要行動入口。
+原站用暖白底、鼠尾草綠、襯線標題與建築攝影介紹投資業務。Atlas 沿用這組視覺語言，以機構研究問題、原始紀錄、品質核對和研究團隊串連各章節。首屏按清單狀態連到規格或資料集，資料涵蓋範圍中各項連到獨立詳情頁。
 
 ### Atlas 項目書如何對應網站
 
-新增能力須先核對實際交付狀態，再同步更新兩種語言。項目角色來自項目書，學術職銜及學歷參照澳門大學的[周笑波](https://fic.um.edu.mo/people/waynexzhou/)和[王也](https://fic.um.edu.mo/people/wangye/)個人頁。
+新增能力須先核對實際交付狀態，再同步更新兩種語言。項目角色來自項目書，學術職銜及學歷參照澳門大學的[周笑波](https://fic.um.edu.mo/people/waynexzhou/)和[王也](https://fic.um.edu.mo/people/wangye/)個人頁。系別和現任行政職務另核對[計算機科學系師資](https://fic.um.edu.mo/csc/acadstaff/)及[學院主管名錄](https://fic.um.edu.mo/about/deans-department-heads-and-center-directors/)。
 
 | 投影片 | 項目書內容 | 網站處理 |
 | --- | --- | --- |

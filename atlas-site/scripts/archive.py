@@ -1,4 +1,4 @@
-"""Publish an independent daily or hourly ZIP for one Atlas dataset."""
+"""Publish a height-, day- or hour-partitioned ZIP for one Atlas dataset."""
 
 import argparse
 import fcntl
@@ -28,7 +28,7 @@ KINDS = {
 }
 HASH = re.compile(r"[0-9a-f]{64}")
 UTC = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
-BASE_FIELDS = {"network", "dataset", "scope", "startUtc", "endUtc", "schemaVersion",
+BASE_FIELDS = {"network", "dataset", "scope", "schemaVersion",
                "source", "timeConvention", "kind", "coverage", "gaps", "expectedRecords"}
 
 
@@ -52,19 +52,28 @@ def nonempty(value):
 
 def validate(meta):
     require(isinstance(meta, dict), "分區描述必須是物件")
-    require(BASE_FIELDS <= meta.keys(), "缺少分區欄位 " + ", ".join(sorted(BASE_FIELDS - meta.keys())))
-    optional = {"chain", "sampling", "expectedSha256", "snapshotHeight", "blockRange"}
-    require(not (meta.keys() - BASE_FIELDS - optional), "分區描述包含未定義欄位")
+    snapshot = meta.get("dataset") == "abci-state"
+    required = BASE_FIELDS | ({"snapshotHeight", "snapshotTimeUtc"} if snapshot else {"startUtc", "endUtc"})
+    require(required <= meta.keys(), "缺少分區欄位 " + ", ".join(sorted(required - meta.keys())))
+    optional = {"chain", "sampling", "expectedSha256", "blockRange"}
+    require(not (meta.keys() - required - optional), "分區描述包含未定義欄位")
     require((meta["network"], meta["dataset"]) in SERIES | RETIRED, "資料集未收錄於字典")
     require(meta["kind"] in KINDS[meta["dataset"]], "來源類型與資料集不符")
     require(isinstance(meta["scope"], str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", meta["scope"]), "scope 須使用小寫英文、數字或連字號")
-    start, end = utc(meta["startUtc"]), utc(meta["endUtc"])
-    if meta["network"] == "ethereum":
-        require(start.time() == datetime.min.time() and end - start == timedelta(days=1),
-                "Ethereum 分區須為完整 UTC 日，從 00:00 到次日 00:00")
+    if snapshot:
+        stamp = meta["snapshotTimeUtc"]
+        require(meta["scope"] == "mainnet" and isinstance(stamp, str)
+                and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z", stamp),
+                "ABCI State 須提供主網區塊的實際 snapshotTimeUtc")
+        utc(stamp[:19] + "Z")  # Validate calendar fields without truncating the stored timestamp.
     else:
-        require(start.minute == start.second == 0 and end - start == timedelta(hours=1),
-                "HyperCore 分區須為一個 UTC 整點小時")
+        start, end = utc(meta["startUtc"]), utc(meta["endUtc"])
+        if meta["network"] == "ethereum":
+            require(start.time() == datetime.min.time() and end - start == timedelta(days=1),
+                    "Ethereum 分區須為完整 UTC 日，從 00:00 到次日 00:00")
+        else:
+            require(start.minute == start.second == 0 and end - start == timedelta(hours=1),
+                    "HyperCore 事件分區須為一個 UTC 整點小時")
     require(positive_integer(meta["expectedRecords"]), "預期筆數無效")
     require(all(nonempty(meta[k]) for k in ("source", "schemaVersion", "timeConvention")), "來源、格式版本與時間約定必須填寫")
     if "expectedSha256" in meta:
@@ -72,7 +81,8 @@ def validate(meta):
     gaps = meta["gaps"]
     require(isinstance(gaps, list) and meta["coverage"] in ("complete", "partial"), "時段完整性或缺口格式無效")
     require((meta["coverage"] == "partial") == bool(gaps), "部分涵蓋的檔案須列出缺口，完整檔案的 gaps 須為空陣列")
-    last = meta["startUtc"]
+    require(not snapshot or not gaps, "快照不可有時間缺口")
+    last = meta.get("startUtc")
     for gap in gaps:
         require(isinstance(gap, dict) and gap.keys() == {"startUtc", "endUtc", "reason"} and nonempty(gap["reason"]), "每段缺口都須填寫起訖與原因")
         require(utc(last) <= utc(gap["startUtc"]) < utc(gap["endUtc"]) <= utc(meta["endUtc"]), "缺口超出範圍、重疊或順序有誤")
@@ -92,8 +102,6 @@ def validate(meta):
         require(positive_integer(meta.get("snapshotHeight")), "ABCI State 須填寫 snapshotHeight")
         require(meta["expectedRecords"] == 1 and meta["coverage"] == "complete", "每份 ABCI State 須為一個完整快照")
         require("expectedSha256" in meta, "請提供原始 .rmp 的 expectedSha256")
-    else:
-        require("snapshotHeight" not in meta, "snapshotHeight 僅用於 ABCI State")
     if meta["dataset"] in BLOCK_STREAMS or "blockRange" in meta:
         require(meta["dataset"] in BLOCK_STREAMS or meta["dataset"] == "trades", "blockRange 僅用於 HyperCore 事件")
         bounds = meta.get("blockRange")
@@ -117,6 +125,8 @@ def read_json(path):
 
 
 def data_filename(meta):
+    if meta["dataset"] == "abci-state":
+        return f"hypercore-abci-state-mainnet-{meta['snapshotHeight']}.zip"
     day = meta["startUtc"][:10]
     if meta["network"] == "ethereum":
         stem = f"ethereum-mainnet-{meta['dataset']}-{day}"
@@ -269,7 +279,8 @@ def make_zip(path, meta, target):
         output.writestr(zip_member("manifest.json"), json.dumps(public, ensure_ascii=False, sort_keys=True, indent=2))
     size = target.tell()
     target.seek(0)
-    window = meta["startUtc"].replace(":", "") + "_" + meta["endUtc"].replace(":", "")
+    window = (str(meta["snapshotHeight"]) if snapshot else
+              meta["startUtc"].replace(":", "") + "_" + meta["endUtc"].replace(":", ""))
     relative = "/".join((meta["network"], meta["dataset"], meta["scope"], window))
     return dict(public, bytes=size, sha256=sha256(target), path=relative, fileName=name, format="zip")
 
@@ -340,7 +351,13 @@ def publish(store, path, meta):
                 if not same_series:
                     others.append(entry)
                     continue
-                if entry["startUtc"] == info["startUtc"] and entry["endUtc"] == info["endUtc"]:
+                if info["dataset"] == "abci-state":
+                    # Retire the old catalog row for this height without deleting its historical URL.
+                    if entry.get("snapshotHeight") == info["snapshotHeight"]:
+                        current = entry
+                    else:
+                        others.append(entry)
+                elif entry["startUtc"] == info["startUtc"] and entry["endUtc"] == info["endUtc"]:
                     current = entry
                 else:
                     require(not (entry["startUtc"] < info["endUtc"] and info["startUtc"] < entry["endUtc"]), "同一資料集與市場已有重疊時段")
@@ -359,7 +376,8 @@ def publish(store, path, meta):
             info["publishedAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             write_json(package / "manifest.json", info)
             others.append(info)
-            others.sort(key=lambda item: (item["startUtc"], item["network"], item["dataset"], item["scope"]), reverse=True)
+            others.sort(key=lambda item: (item.get("snapshotHeight", -1), item.get("startUtc", ""),
+                                          item["network"], item["dataset"], item["scope"]), reverse=True)
             catalog["releases"] = others
             destination.mkdir(parents=True, exist_ok=True)
             # Keep temporary hard links only while publishing. Each replacement

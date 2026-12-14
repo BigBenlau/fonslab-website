@@ -7,12 +7,7 @@ import { Check, ChevronDown, Globe2, Menu, X } from "lucide-react";
 import { basePath, labels, localeCodes, locales, type Locale } from "@/lib/i18n";
 
 export function Wordmark() {
-  return (
-    <span className="wordmark">
-      <span>Atlas</span>
-      <small>Finance AI</small>
-    </span>
-  );
+  return <span className="wordmark"><span>Atlas</span><small>Finance AI</small></span>;
 }
 
 export function FooterGuideLink({ locale }: { locale: Locale }) {
@@ -24,93 +19,84 @@ export function FooterGuideLink({ locale }: { locale: Locale }) {
 
 export function Navigation({ locale }: { locale: Locale }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  const root = basePath(locale);
-  const t = labels(locale);
-  const languageMenu = useRef<HTMLDetailsElement>(null);
   const [suffix, setSuffix] = useState("");
-  const route = pathname.slice(root.length);
-
-  useEffect(() => {
-    const menu = languageMenu.current!;
-    function closeOutside(event: Event) {
-      if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("focusin", closeOutside);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("focusin", closeOutside);
-    };
-  }, []);
-
-  const links = [
-    { href: root + "#catalog", title: t.range },
-    { href: root + "about/", title: t.about },
-    { href: root + "docs/", title: t.docs },
-    { href: root + "guide/", title: t.guide },
+  const bar = useRef<HTMLElement>(null);
+  const root = basePath(locale);
+  const route = usePathname().slice(root.length);
+  const t = labels(locale);
+  const guides = [
+    ["docs/", t.docs], ["guide/", t.guide],
+    ["guide/#ethereum-check", t.ethTutorial], ["docs/#replay", t.l4Tutorial],
   ];
 
+  function close() {
+    setOpen(false);
+    bar.current?.querySelectorAll("details").forEach(menu => { menu.open = false; });
+  }
+  useEffect(() => {
+    const header = bar.current!;
+    function outside(event: Event) {
+      if (!header.contains(event.target as Node)) setOpen(false);
+      header.querySelectorAll("details[open]").forEach(menu => {
+        if (!menu.contains(event.target as Node)) menu.removeAttribute("open");
+      });
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, []);
   return (
-    <header className="topbar">
+    <header className="topbar" ref={bar} onKeyDown={event => {
+      if (event.key !== "Escape") return;
+      const expanded = event.currentTarget.querySelector("details[open]");
+      if (expanded) {
+        expanded.removeAttribute("open");
+        expanded.querySelector("summary")?.focus();
+      } else if (open) {
+        close();
+        event.currentTarget.querySelector<HTMLButtonElement>(".nav-toggle")?.focus();
+      }
+    }}>
       <div className="wrap nav-in">
-        <Link className="brand-link" href={root} aria-label={t.home} onClick={() => setOpen(false)}>
-          <Wordmark />
-        </Link>
+        <Link className="brand-link" href={root} aria-label={t.home} onClick={close}><Wordmark /></Link>
         <nav id="main-nav" aria-label={t.navigation} className={open ? "nav-links open" : "nav-links"}>
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
-              {link.title}
-            </Link>
-          ))}
-          <Link className="nav-action" href={root + "data/"} onClick={() => setOpen(false)}>
-            {t.downloads}
-          </Link>
+          <Link href={root + "#catalog"} onClick={close}>{t.range}</Link>
+          <details className="guides-menu">
+            <summary>{t.guides}<ChevronDown size={15} aria-hidden="true" /></summary>
+            <ul>{guides.map(([path, title]) =>
+              <li key={path}><Link href={root + path} onClick={close}>{title}</Link></li>)}</ul>
+          </details>
+          <Link href={root + "about/"} onClick={close}>{t.about}</Link>
+          <Link className="nav-action" href={root + "data/"} onClick={close}>{t.downloads}</Link>
         </nav>
-        <details
-          ref={languageMenu}
-          className="language-switch"
-          onToggle={({ currentTarget }) => {
-            if (currentTarget.open) {
-              setOpen(false);
-              // Download filters can change without a page navigation.
-              setSuffix(window.location.search + window.location.hash);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && event.currentTarget.open) {
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector("summary")?.focus();
-            }
-          }}
-        >
+        <details className="language-switch" onToggle={({ currentTarget }) => {
+          if (currentTarget.open) {
+            setOpen(false);
+            setSuffix(window.location.search + window.location.hash);
+          }
+        }}>
           <summary aria-label={t.switchLanguage + " · " + locales[locale].name}>
-            <Globe2 size={16} aria-hidden="true" />
-            {locales[locale].short}
-            <ChevronDown size={14} aria-hidden="true" />
+            <Globe2 size={16} aria-hidden="true" />{locales[locale].short}<ChevronDown size={14} aria-hidden="true" />
           </summary>
-          <ul>
-            {localeCodes.map((code) => {
-              const option = locales[code];
-              const current = code === locale;
-              return (
-                <li key={code}>
-                  <a href={option.path + route + suffix} hrefLang={option.lang} lang={option.lang}
-                    aria-current={current ? "page" : undefined}
-                    onClick={(event) => {
-                      if (current) {
-                        event.preventDefault();
-                        languageMenu.current!.querySelector("summary")?.focus();
-                      }
-                      languageMenu.current!.open = false;
-                    }}>
-                    {option.name}
-                    {current && <Check size={16} aria-hidden="true" />}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          <ul>{localeCodes.map(code => {
+            const option = locales[code];
+            const current = code === locale;
+            return <li key={code}><a href={option.path + route + suffix} hrefLang={option.lang} lang={option.lang}
+              aria-current={current ? "page" : undefined} onClick={event => {
+                if (current) {
+                  event.preventDefault();
+                  event.currentTarget.closest("details")?.querySelector("summary")?.focus();
+                } else {
+                  event.currentTarget.href = option.path + route + window.location.search + window.location.hash;
+                }
+                close();
+              }}>
+              {option.name}{current && <Check size={16} aria-hidden="true" />}
+            </a></li>;
+          })}</ul>
         </details>
         <button className="nav-toggle" aria-label={open ? t.toggleClose : t.toggleOpen}
           aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>

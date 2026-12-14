@@ -4,7 +4,7 @@
 
 Import `BigBenlau/fonslab-website` and select **`atlas-site`** as the Vercel project's **Root Directory**. The repository root contains the FonsLab app. Use `main` for production and leave Output Directory on automatic. [vercel.json](atlas-site/vercel.json) selects Next.js, `npm ci` and `npm run build`.
 
-The homepage, data dictionary and download catalog work with the included empty catalog. For an external data archive, see [Vercel setup and page locations](atlas-site/README.md#vercel).
+The site ships with an empty catalog. Ethereum files use UTC days, HyperCore event files use UTC hours, and ABCI State snapshots use block numbers with verified UTC block times. Publish data on the separate archive server. For an external data archive, see [Vercel setup and page locations](atlas-site/README.md#vercel).
 
 ### Local preview
 
@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Preview the default [English site](http://localhost:3000/) or [Traditional Chinese](http://localhost:3000/zh/). Both languages share [page content](atlas-site/lib/copy.json) and [dataset definitions](atlas-site/lib/datasets.json). Update both translations together. The build checks the language pairs and links on all six pages.
+Preview the default [English site](http://localhost:3000/) or [Traditional Chinese](http://localhost:3000/zh/). Both languages share [page content](atlas-site/lib/copy.json) and [dataset definitions](atlas-site/lib/datasets.json). Update both translations together. Run `npm test` to exercise catalog filters and the archive publisher. The build checks translation pairs and internal links across all 26 English and Traditional Chinese pages, including 16 dataset detail pages.
 
 ### Self-hosted HTTP
 

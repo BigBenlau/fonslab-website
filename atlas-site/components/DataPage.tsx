@@ -1,3 +1,4 @@
+import { CatalogProvider } from "@/lib/useCatalog";
 import { Suspense } from "react";
 import Link from "next/link";
 import { DownloadCatalog } from "./DownloadCatalog";
@@ -13,9 +14,9 @@ export function DataPage({ locale }: { locale: Locale }) {
         <h1>{t.downloadTitle}</h1>
         <p>{t.downloadIntro} <Link className="text-link" href={basePath(locale) + "guide/"}>{t.guide}</Link> · <Link className="text-link" href={basePath(locale) + "docs/#replay"}>{t.replayGuide}</Link></p>
       </header>
-      <Suspense fallback={<p className="catalog-state">{t.loading}</p>}>
+      <CatalogProvider><Suspense fallback={<p className="catalog-state">{t.loading}</p>}>
         <DownloadCatalog locale={locale} />
-      </Suspense>
+      </Suspense></CatalogProvider>
       <noscript><p><a className="text-link" href={catalogUrl}>{t.staticCatalog}</a></p></noscript>
     </main>
   );

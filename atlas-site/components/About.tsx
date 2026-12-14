@@ -1,3 +1,4 @@
+import { Audience } from "./Audience";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -12,10 +13,6 @@ export function About({ locale }: { locale: Locale }) {
     { name: t.wangName, role: t.coPrincipal, position: t.wangPosition, education: t.wangEducation,
       research: t.wangResearch, profile: "https://fic.um.edu.mo/people/wangye/" },
   ];
-  const audiences = [
-    [t.institutions, t.institutionsText], [t.universities, t.universitiesText],
-    [t.quant, t.quantText], [t.developers, t.developersText],
-  ];
   const regions = [[t.macau, t.macauText], [t.hengqin, t.hengqinText], [t.bayArea, t.bayAreaText]];
   return (
     <main id="main" className="company">
@@ -25,12 +22,19 @@ export function About({ locale }: { locale: Locale }) {
           <h1>{t.about}</h1>
           <p className="mission-lead">{t.missionLead}</p>
           <p>{t.missionProblem}</p>
-          <p>{t.missionApproach}</p>
         </div>
         <div className="hero-visual">
           <Image unoptimized src="/images/facade.webp" alt={t.facade} width="1120" height="790" fetchPriority="high" />
         </div>
       </header>
+      <section className="fact-band" id="approach">
+        <div className="wrap split-section section">
+          <h2>{t.approach}</h2>
+          <div><p className="approach-copy">{t.missionApproach}</p>
+            <Link className="text-link" href={root + "#quality"}>{t.quality}<ArrowUpRight size={16}/></Link>
+          </div>
+        </div>
+      </section>
       <section className="wrap editorial-section" id="team">
         <h2>{t.team}</h2>
         <div className="investigators">
@@ -48,16 +52,7 @@ export function About({ locale }: { locale: Locale }) {
           ))}
         </div>
       </section>
-      <section className="fact-band" id="audience">
-        <div className="wrap audience-layout">
-          <h2>{t.audience}</h2>
-          <dl>
-            {audiences.map(([title, text]) => (
-              <div key={title}><dt>{title}</dt><dd>{text}</dd></div>
-            ))}
-          </dl>
-        </div>
-      </section>
+      <Audience locale={locale} full />
       <section className="wrap editorial-section" id="regions">
         <h2>{t.regional}</h2>
         <div className="editorial-columns">

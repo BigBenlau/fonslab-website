@@ -30,6 +30,48 @@
     "summary": {
       "zh": "區塊時間、高度及有序交易雜湊。",
       "en": "Block times, heights and ordered transaction hashes."
+    },
+    "schema": [
+      {
+        "field": "number",
+        "type": "quantity",
+        "description": {
+          "zh": "區塊高度",
+          "en": "Block height"
+        }
+      },
+      {
+        "field": "timestamp",
+        "type": "quantity",
+        "description": {
+          "zh": "Unix 時間，單位為秒",
+          "en": "Unix time in seconds"
+        }
+      },
+      {
+        "field": "hash / parentHash",
+        "type": "hex",
+        "description": {
+          "zh": "當前及父區塊雜湊",
+          "en": "Current and previous block hashes"
+        }
+      },
+      {
+        "field": "transactions",
+        "type": "hex[]",
+        "description": {
+          "zh": "按執行順序排列的交易雜湊",
+          "en": "Transaction hashes in execution order"
+        }
+      }
+    ],
+    "example": {
+      "number": "0x64",
+      "timestamp": "0x6b0e0e00",
+      "transactions": [
+        "0xabc…",
+        "0xdef…"
+      ]
     }
   },
   {
@@ -63,6 +105,54 @@
     "summary": {
       "zh": "交易雙方、金額、輸入資料和費率欄位。",
       "en": "Senders, recipients, values, input data and fee parameters."
+    },
+    "schema": [
+      {
+        "field": "hash / blockHash",
+        "type": "hex",
+        "description": {
+          "zh": "交易及區塊雜湊",
+          "en": "Transaction and block hashes"
+        }
+      },
+      {
+        "field": "transactionIndex",
+        "type": "quantity",
+        "description": {
+          "zh": "交易在區塊中的索引",
+          "en": "Position within the block"
+        }
+      },
+      {
+        "field": "from / to",
+        "type": "address / null",
+        "description": {
+          "zh": "發送及接收地址。建立合約時接收地址為空。",
+          "en": "Sender and recipient. Contract creation has a null recipient."
+        }
+      },
+      {
+        "field": "value",
+        "type": "quantity",
+        "description": {
+          "zh": "轉移金額，單位為 wei",
+          "en": "Transferred value in wei"
+        }
+      },
+      {
+        "field": "input",
+        "type": "hex",
+        "description": {
+          "zh": "呼叫資料或部署程式碼",
+          "en": "Call data or deployment code"
+        }
+      }
+    ],
+    "example": {
+      "hash": "0xabc…",
+      "blockNumber": "0x64",
+      "transactionIndex": "0x0",
+      "value": "0x0"
     }
   },
   {
@@ -96,6 +186,48 @@
     "summary": {
       "zh": "執行結果、實際 gas 用量及原始 logs[]。",
       "en": "Execution results, gas used and original logs[]."
+    },
+    "schema": [
+      {
+        "field": "transactionHash",
+        "type": "hex",
+        "description": {
+          "zh": "配對原始交易",
+          "en": "Join to the original transaction"
+        }
+      },
+      {
+        "field": "status / root",
+        "type": "quantity / hex",
+        "description": {
+          "zh": "執行狀態或歷史狀態根",
+          "en": "Execution status or historical state root"
+        }
+      },
+      {
+        "field": "gasUsed",
+        "type": "quantity",
+        "description": {
+          "zh": "本筆交易消耗的 gas",
+          "en": "Gas spent by this transaction"
+        }
+      },
+      {
+        "field": "logs[]",
+        "type": "object[]",
+        "description": {
+          "zh": "原始順序的合約事件",
+          "en": "Contract events in their original order"
+        }
+      }
+    ],
+    "example": {
+      "transactionHash": "0xabc…",
+      "status": "0x1",
+      "gasUsed": "0x5208",
+      "logs": [],
+      "blockNumber": "0x64",
+      "transactionIndex": "0x0"
     }
   },
   {
@@ -129,6 +261,51 @@
     "summary": {
       "zh": "從收據攤平的事件。未獨立上架時可讀取收據的 logs[]。",
       "en": "Flattened events. Use logs[] in receipts if this extract is unavailable."
+    },
+    "schema": [
+      {
+        "field": "transactionHash",
+        "type": "hex",
+        "description": {
+          "zh": "所屬交易雜湊",
+          "en": "Parent transaction"
+        }
+      },
+      {
+        "field": "logIndex",
+        "type": "quantity",
+        "description": {
+          "zh": "事件在區塊中的順序",
+          "en": "Event position in the block"
+        }
+      },
+      {
+        "field": "address",
+        "type": "address",
+        "description": {
+          "zh": "發出事件的合約地址",
+          "en": "Contract that emitted the event"
+        }
+      },
+      {
+        "field": "topics[] / data",
+        "type": "hex[] / hex",
+        "description": {
+          "zh": "有序主題及編碼內容",
+          "en": "Ordered topics and encoded payload"
+        }
+      }
+    ],
+    "example": {
+      "transactionHash": "0xdef…",
+      "logIndex": "0x0",
+      "address": "0x123…",
+      "topics": [
+        "0x789…"
+      ],
+      "blockNumber": "0x64",
+      "transactionIndex": "0x1",
+      "data": "0x…"
     }
   },
   {
@@ -144,16 +321,16 @@
       "en": "Full chain state at height H. Run compute-l4-snapshots with a compatible version of hl-node to extract individual resting orders for each market."
     },
     "fields": {
-      "zh": "保留 periodic_abci_states 原始 .rmp 二進位檔。清單記錄 snapshotHeight、節點版本、來源及 SHA-256。",
-      "en": "Preserve the original .rmp binary from periodic_abci_states. The manifest records snapshotHeight, node version, source and SHA-256."
+      "zh": "保留 periodic_abci_states 的 .rmp 原始二進位內容。清單記錄 snapshotHeight、snapshotTimeUtc、節點版本、來源及 SHA-256。",
+      "en": "Keep the original periodic_abci_states .rmp binary. The manifest records snapshotHeight, snapshotTimeUtc, node version, source and SHA-256."
     },
     "key": {
       "zh": "用主網高度識別快照。從 H + 1 開始套用事件，保留同價位的訂單順序。",
       "en": "Identify the snapshot by mainnet height. Apply events from H + 1 and preserve order priority at each price."
     },
     "storage": {
-      "zh": "每個 UTC 小時獨立提供一份快照 ZIP，內含原生 .rmp。依清單中的 snapshotHeight 確認重播起點，時段標籤代表適用小時。",
-      "en": "One snapshot ZIP per UTC hour containing a native .rmp file. Use snapshotHeight in the manifest to determine the replay starting point. The time label identifies the applicable hour."
+      "zh": "每個已核驗的高度一份 ZIP，保留原生 .rmp。snapshotTimeUtc 是該區塊的 UTC 時間。同一小時可有多個高度，實際發佈間隔視可核驗的快照而定。",
+      "en": "Each verified height has its own ZIP with a native .rmp file. The block time is snapshotTimeUtc (UTC). Multiple heights can fall in the same hour. Publication intervals depend on which snapshots can be verified."
     },
     "check": {
       "zh": "比對來源校驗碼，在相容節點工具上解出 L4 快照，再核對高度、逐筆掛單及剩餘量。",
@@ -162,6 +339,81 @@
     "summary": {
       "zh": "原生 .rmp 鏈狀態，供匯出 L4 起始快照。",
       "en": "Native .rmp state for extracting an initial L4 snapshot."
+    },
+    "schema": [
+      {
+        "field": "snapshotHeight",
+        "type": "integer",
+        "description": {
+          "zh": "主網區塊高度",
+          "en": "Mainnet block number"
+        }
+      },
+      {
+        "field": "snapshotTimeUtc",
+        "type": "timestamp",
+        "description": {
+          "zh": "區塊 UTC 時間，保留原始秒以下精度",
+          "en": "UTC time of the block, including the original fractional seconds"
+        }
+      },
+      {
+        "field": "schemaVersion",
+        "type": "string",
+        "description": {
+          "zh": "相容的節點版本",
+          "en": "Compatible node version"
+        }
+      },
+      {
+        "field": "memberSha256",
+        "type": "hex",
+        "description": {
+          "zh": "未壓縮 .rmp 的 SHA-256 校驗碼",
+          "en": "SHA-256 of the uncompressed .rmp"
+        }
+      },
+      {
+        "field": "source",
+        "type": "string",
+        "description": {
+          "zh": "可供追溯的節點紀錄來源",
+          "en": "Source of the node records"
+        }
+      },
+      {
+        "field": "publishedAt",
+        "type": "timestamp",
+        "description": {
+          "zh": "外部清單中的 UTC 發佈時間，與區塊時間分開記錄",
+          "en": "UTC publication time in the external manifest, separate from block time"
+        }
+      },
+      {
+        "field": "sha256",
+        "type": "hex",
+        "description": {
+          "zh": "外部清單所列的 ZIP SHA-256 校驗碼",
+          "en": "SHA-256 of the ZIP in the external manifest"
+        }
+      },
+      {
+        "field": "bytes",
+        "type": "integer",
+        "description": {
+          "zh": "ZIP 的大小，以位元組計",
+          "en": "ZIP size in bytes"
+        }
+      }
+    ],
+    "example": {
+      "network": "hypercore",
+      "dataset": "abci-state",
+      "scope": "mainnet",
+      "snapshotHeight": 900000000,
+      "snapshotTimeUtc": "2026-12-01T09:57:23.456Z",
+      "kind": "snapshot",
+      "fileName": "hypercore-abci-state-mainnet-900000000.zip"
     }
   },
   {
@@ -178,7 +430,7 @@
     },
     "fields": {
       "zh": "node_raw_book_diffs 保留 user、oid、coin、side、px 及 raw_book_diff。新增讀取 new.sz，更新核對 update.origSz 後設定 update.newSz，移除使用 remove。",
-      "en": "Keep user, oid, coin, side, px and raw_book_diff from node_raw_book_diffs. Insert new.sz, check update.origSz before setting update.newSz, and remove on remove."
+      "en": "Keep user, oid, coin, side, px and raw_book_diff from node_raw_book_diffs. Read new.sz on insertion. For an update, check update.origSz before applying update.newSz. The string remove marks a deletion."
     },
     "key": {
       "zh": "以市場與 oid 定位掛單。按 block_number 及 events 陣列順序套用，保留同價位佇列。",
@@ -195,6 +447,75 @@
     "summary": {
       "zh": "逐筆掛單的新增、數量更新及移除。",
       "en": "Individual order additions, size changes and removals."
+    },
+    "schema": [
+      {
+        "field": "block_number",
+        "type": "integer",
+        "description": {
+          "zh": "事件批次的區塊高度",
+          "en": "Height of the event batch"
+        }
+      },
+      {
+        "field": "block_time",
+        "type": "timestamp",
+        "description": {
+          "zh": "用於分檔的 UTC 時間，保留原始精度",
+          "en": "UTC partition time, with source precision"
+        }
+      },
+      {
+        "field": "local_time",
+        "type": "timestamp",
+        "description": {
+          "zh": "節點的本地紀錄時間，分檔依據為 block_time",
+          "en": "Node-local recording time. Use block_time for partitioning."
+        }
+      },
+      {
+        "field": "oid / coin",
+        "type": "integer / string",
+        "description": {
+          "zh": "訂單識別碼及市場",
+          "en": "Order ID and market"
+        }
+      },
+      {
+        "field": "side / px",
+        "type": "string / decimal string",
+        "description": {
+          "zh": "方向（Bid 或 Ask）及限價",
+          "en": "Side (Bid or Ask) and limit price"
+        }
+      },
+      {
+        "field": "raw_book_diff",
+        "type": "object / string",
+        "description": {
+          "zh": "新增、更新或移除掛單",
+          "en": "Insert, update or remove an order"
+        }
+      }
+    ],
+    "example": {
+      "block_number": 900000001,
+      "block_time": "2026-12-01T09:57:23.987",
+      "events": [
+        {
+          "oid": 125,
+          "coin": "BTC",
+          "side": "Bid",
+          "px": "42000",
+          "raw_book_diff": {
+            "new": {
+              "sz": "0.5"
+            }
+          },
+          "user": "0x123…"
+        }
+      ],
+      "local_time": "2026-12-01T09:57:24.012"
     }
   },
   {
@@ -228,6 +549,76 @@
     "summary": {
       "zh": "訂單屬性與開單、成交、取消等狀態變化。",
       "en": "Order attributes and lifecycle events, including fills and cancellations."
+    },
+    "schema": [
+      {
+        "field": "block_number",
+        "type": "integer",
+        "description": {
+          "zh": "事件批次的區塊高度",
+          "en": "Height of the event batch"
+        }
+      },
+      {
+        "field": "block_time",
+        "type": "timestamp",
+        "description": {
+          "zh": "用於分檔的 UTC 時間，保留原始精度",
+          "en": "UTC partition time, with source precision"
+        }
+      },
+      {
+        "field": "local_time",
+        "type": "timestamp",
+        "description": {
+          "zh": "節點的本地紀錄時間，分檔依據為 block_time",
+          "en": "Node-local recording time. Use block_time for partitioning."
+        }
+      },
+      {
+        "field": "status",
+        "type": "string",
+        "description": {
+          "zh": "訂單狀態轉換",
+          "en": "State transition for this order"
+        }
+      },
+      {
+        "field": "order.oid / order.coin",
+        "type": "integer / string",
+        "description": {
+          "zh": "訂單識別碼及市場",
+          "en": "Order ID and market"
+        }
+      },
+      {
+        "field": "order.sz / order.origSz",
+        "type": "decimal string",
+        "description": {
+          "zh": "剩餘與原始數量，採用市場單位",
+          "en": "Remaining and original size in market units"
+        }
+      }
+    ],
+    "example": {
+      "block_number": 900000001,
+      "block_time": "2026-12-01T09:57:23.987",
+      "events": [
+        {
+          "status": "open",
+          "order": {
+            "oid": 125,
+            "coin": "BTC",
+            "sz": "0.5",
+            "origSz": "0.5",
+            "side": "B",
+            "limitPx": "42000"
+          },
+          "time": "2026-12-01T09:57:23.987",
+          "user": "0x123…"
+        }
+      ],
+      "local_time": "2026-12-01T09:57:24.012"
     }
   },
   {
@@ -261,6 +652,85 @@
     "summary": {
       "zh": "按區塊分組的帳戶成交回報，保留 [user, fill] 配對。",
       "en": "Account fills grouped by block, preserving [user, fill] pairs."
+    },
+    "schema": [
+      {
+        "field": "block_number",
+        "type": "integer",
+        "description": {
+          "zh": "事件批次的區塊高度",
+          "en": "Height of the event batch"
+        }
+      },
+      {
+        "field": "block_time",
+        "type": "timestamp",
+        "description": {
+          "zh": "用於分檔的 UTC 時間，保留原始精度",
+          "en": "UTC partition time, with source precision"
+        }
+      },
+      {
+        "field": "local_time",
+        "type": "timestamp",
+        "description": {
+          "zh": "節點的本地紀錄時間，分檔依據為 block_time",
+          "en": "Node-local recording time. Use block_time for partitioning."
+        }
+      },
+      {
+        "field": "events[]",
+        "type": "[user, fill]",
+        "description": {
+          "zh": "帳戶及其成交回報",
+          "en": "Account and its execution report"
+        }
+      },
+      {
+        "field": "fill.tid / fill.oid",
+        "type": "integer",
+        "description": {
+          "zh": "撮合及訂單識別碼",
+          "en": "Match and order identifiers"
+        }
+      },
+      {
+        "field": "fill.px / fill.sz",
+        "type": "decimal string",
+        "description": {
+          "zh": "成交價格及數量",
+          "en": "Execution price and size"
+        }
+      },
+      {
+        "field": "fill.fee / fill.feeToken",
+        "type": "string",
+        "description": {
+          "zh": "帳戶手續費和幣別",
+          "en": "Account fee and fee currency"
+        }
+      }
+    ],
+    "example": {
+      "block_number": 900000001,
+      "block_time": "2026-12-01T09:57:23.987",
+      "events": [
+        [
+          "0x123…",
+          {
+            "coin": "BTC",
+            "tid": 77,
+            "oid": 126,
+            "px": "42000",
+            "sz": "0.1",
+            "fee": "0.42",
+            "feeToken": "USDC",
+            "side": "B",
+            "time": 1796119043987
+          }
+        ]
+      ],
+      "local_time": "2026-12-01T09:57:24.012"
     }
   }
 ]
