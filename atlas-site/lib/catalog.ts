@@ -110,10 +110,15 @@ function validRelease(r: Release, series: Set<string>) {
       && r.path === prefix + r.snapshotHeight;
   }
   if (!utc(r.startUtc) || !utc(r.endUtc) || r.startUtc >= r.endUtc) return false;
-  if (r.format === "zip") {
-    const daily = r.network === "ethereum";
-    if (!r.startUtc.endsWith(daily ? "T00:00:00Z" : ":00:00Z")
-        || Date.parse(r.endUtc) - Date.parse(r.startUtc) !== (daily ? 24 : 1) * 3600000) return false;
+  // Reject old daily releases even when renamed to look hourly. Legacy raw RMP
+  // snapshots use a height key and may lack a precise block time.
+  if (!snapshot || r.format === "zip") {
+    if (!r.startUtc.endsWith(":00:00Z") || !r.endUtc.endsWith(":00:00Z")
+      || Date.parse(r.endUtc) - Date.parse(r.startUtc) !== 3_600_000) return false;
+    if (!snapshot && r.format === "zip") {
+      const stem = r.network === "ethereum" ? "ethereum-mainnet-" + r.dataset : "hypercore-" + r.dataset + "-" + r.scope;
+      if (r.fileName !== stem + "-" + r.startUtc.slice(0, 13) + "Z.zip") return false;
+    }
   }
   let last = r.startUtc;
   for (const gap of r.gaps) {
@@ -136,6 +141,8 @@ export function parseCatalog(data: unknown, datasets: {network: string; id: stri
   for (const r of catalog.releases) {
     if (r?.network === "hypercore" && retired.has(r.dataset)) continue;
     if (!validRelease(r, series)) { invalid++; continue; }
+    // Deduplicate migrated snapshots by height across both URL layouts. Prefer the
+    // entry with a verified block time, regardless of catalog order.
     const key = r.snapshotHeight !== undefined ? [r.network, r.dataset, r.scope, r.snapshotHeight].join("/") : r.path;
     const previous = files.get(key);
     if (!previous || (r.snapshotTimeUtc && !previous.snapshotTimeUtc)) files.set(key, r);

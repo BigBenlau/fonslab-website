@@ -3,7 +3,7 @@
   "dataset": "blocks",
   "scope": "mainnet",
   "startUtc": "2025-01-01T00:00:00Z",
-  "endUtc": "2025-01-02T00:00:00Z",
+  "endUtc": "2025-01-01T01:00:00Z",
   "schemaVersion": "synthetic-blocks-v1",
   "source": "Synthetic test fixture only. Not Ethereum mainnet data.",
   "timeConvention": "UTC, timestamp in Unix seconds",

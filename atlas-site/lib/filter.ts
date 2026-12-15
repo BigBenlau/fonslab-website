@@ -1,12 +1,14 @@
 import { nearestSnapshot, timeKey, utc, type Release } from "./catalog.ts";
 
-export function filterFiles(files: Release[], query: Pick<URLSearchParams, "get">, snapshot: boolean, timedHours: boolean) {
+export function filterFiles(files: Release[], query: Pick<URLSearchParams, "get">, snapshot: boolean) {
   const scope = snapshot ? "" : query.get("scope");
   const coverage = snapshot ? "" : query.get("coverage");
   const candidates = files.filter(r => (!scope || r.scope === scope) && (!coverage || r.coverage === coverage));
   const day = query.get("day") || "";
+  // The date range includes both calendar days. A selected UTC hour repeats
+  // on each day, so a date alone returns all available hours for that date.
   const through = query.get("through") || day;
-  const hour = timedHours || snapshot ? query.get("hour") : "";
+  const hour = query.get("hour");
   const from = day + "T00:00:00Z";
   const to = through + "T00:00:00Z";
   const height = snapshot ? query.get("height") : "";
@@ -19,7 +21,8 @@ export function filterFiles(files: Release[], query: Pick<URLSearchParams, "get"
     const match = nearestSnapshot(candidates, instant(at));
     return { matches: match ? [match] : [], invalidRange: false };
   }
-  if ((day && !utc(from)) || (through && !utc(to)) || (day && through && day > through)
+  if ((hour && !/^([01][0-9]|2[0-3])$/.test(hour))
+    || (day && !utc(from)) || (through && !utc(to)) || (day && through && day > through)
     || (since && !utc(instant(since))) || (until && !utc(instant(until)))
     || (since && until && timeKey(instant(since)) >= timeKey(instant(until)))) {
     return { matches: [], invalidRange: true };
@@ -28,6 +31,8 @@ export function filterFiles(files: Release[], query: Pick<URLSearchParams, "get"
     if (r.snapshotHeight !== undefined) {
       if (height && String(r.snapshotHeight) !== height) return false;
       const ts = r.snapshotTimeUtc;
+      // A legacy snapshot is still findable by height. Its old bucket start and
+      // publication date cannot establish the actual time of the block.
       if (!ts) return !(day || through || hour || since || until);
       return (!since || timeKey(ts) >= timeKey(instant(since)))
         && (!until || timeKey(ts) < timeKey(instant(until)))

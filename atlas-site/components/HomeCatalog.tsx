@@ -39,7 +39,7 @@ export function HomeCatalog({ locale }: { locale: Locale }) {
       return <article key={network} className="collection">
         <h3 lang="en">{networkNames[network]}</h3>
         <p>{eth ? t.ethText : t.hlText}</p>
-        <div className="collection-label">{eth ? t.guideDaily : t.hyperCadence}</div>
+        <div className="collection-label">{eth ? t.guideHourly : t.hyperCadence}</div>
         <ul className="dataset-links" aria-label={t.dataDetails}>{datasets.filter(d => d.network === network).map(d =>
           <li key={d.id}>
             <Link href={root + "datasets/" + network + "/" + d.id + "/"}>

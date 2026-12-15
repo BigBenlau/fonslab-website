@@ -6,7 +6,7 @@
 
 在 Vercel 匯入 `BigBenlau/fonslab-website`，將 **Root Directory** 設為 **`atlas-site`**，Production Branch 選 `main`。倉庫根目錄的 Next.js 應用是 FonsLab。既有 Vercel 專案可在 Settings → Build and Deployment 修改 Root Directory，儲存後重新部署。
 
-[vercel.json](vercel.json) 指定 Next.js、`npm ci` 和 `npm run build`。Output Directory 沿用框架預設。首次部署可直接使用內建的空目錄，下載頁會顯示「首批檔案整理中」。
+[vercel.ts](vercel.ts) 指定 Next.js、`npm ci` 和 `npm run build`。Output Directory 沿用框架預設。首次部署可直接使用內建的空目錄，下載頁會顯示「首批檔案整理中」。
 
 | English（預設） | 繁體中文 | 內容 | 編輯位置 |
 | --- | --- | --- | --- |
@@ -22,12 +22,14 @@
 
 ### 查找及引用檔案
 
-在 `/data/` 先選 `network`、`dataset`，或從單項資料頁的 `#downloads` 直接查找。日期、時間都以 UTC 解讀。語言選單保留查詢和錨點，勾選狀態只在當前頁面保留。
+在 `/data/` 先選 `network`、`dataset`，或從單項資料頁的 `#downloads` 直接查找。兩個網路均按 UTC 小時查找。單填 `day` 列出當天所有已上架的小時檔，填寫 `through` 則包含起訖兩日。指定 `hour`（00 至 23）會套用於範圍內的每一天。切換網路或資料集時保留日期及小時。語言選單保留查詢和錨點，勾選狀態只在當前頁面保留。
 
 | 用途 | 範例 |
 | --- | --- |
-| Ethereum 日檔，起訖日均包含，單填 day 只查當天 | `/data/?network=ethereum&dataset=blocks&day=2026-12-01&through=2026-12-03` |
-| HyperCore 事件，另可指定 scope、hour 及 coverage | `/data/?network=hypercore&dataset=raw-book-diffs&scope=perp-btc&day=2026-12-01&hour=09` |
+| Ethereum 區塊，09:00 至 10:00 前 | `/data/?network=ethereum&dataset=blocks&day=2026-12-01&hour=09` |
+| Ethereum 區塊，三天內所有已上架的小時 | `/data/?network=ethereum&dataset=blocks&day=2026-12-01&through=2026-12-03` |
+| HyperCore 事件，同一小時，限指定市場 | `/data/?network=hypercore&dataset=raw-book-diffs&scope=perp-btc&day=2026-12-01&hour=09` |
+| 同一小時內所有已核實時間的快照 | `/data/?network=hypercore&dataset=abci-state&day=2026-12-01&hour=09` |
 | 快照精確高度 | `/data/?network=hypercore&dataset=abci-state&height=900000000` |
 | 快照 UTC 範圍，含起點、不含終點 | `/data/?network=hypercore&dataset=abci-state&since=2026-12-01T09:00&until=2026-12-01T10:00` |
 | 不晚於研究起點的最近快照 | `/data/?network=hypercore&dataset=abci-state&at=2026-12-01T10:15` |
@@ -42,11 +44,11 @@
 
 在 `atlas-site/` 執行 `npm run check:languages` 檢查成對欄位和技術用語。執行 `npm run build` 時自動執行這項檢查，並核對 26 個靜態頁面的語言、導覽、語言選單、字典錨點、團隊資料來源與下載連結。發佈前仍需人工比對兩版語意。
 
-### 連接自建資料儲存空間
+## 付費下載與自建資料伺服器
 
-預設讀取同站 `/archive/catalog.json`。Vercel 初次部署使用 [public/archive/catalog.json](public/archive/catalog.json)。要讀取自建儲存空間，在 Vercel 的 Environment Variables 設定 `NEXT_PUBLIC_ARCHIVE_BASE_URL` 為公開的 HTTPS 目錄網址，例如 `https://data.example.org/archive/`，然後重新部署。該網址會出現在瀏覽器中，僅填公開路徑。這個目錄應直接包含 `catalog.json` 及各資料集目錄，對應發佈工具的 `published/`。
+請參閱 [帳號、核帳指令、部署和驗收](access/README.md)。使用者可公開瀏覽目錄，登入後在「我的帳號」分別查看 Ethereum 和 HyperCore 的授權及到期時間。管理員在自建資料伺服器核實付款，按帳號和網路開通或撤銷。每份 ZIP、外部 manifest.json 和舊格式檔案均由伺服器驗證，複製連結本身不提供下載權限。
 
-外部儲存端需透過 CORS 允許網站讀取 `catalog.json`。建議清單、manifest.json 及 ZIP 均使用 `Cache-Control: no-cache`，讓瀏覽器重用快取前先核對有沒有更新，所有新 ZIP（包括快照包）使用 `application/zip` 和 `Content-Disposition: attachment`。瀏覽器會從同一資料目錄直接取得清單、`manifest.json` 與資料檔。設定好網址後，新資料發佈只需更新儲存端的資料與清單。
+Vercel 保留靜態頁面。初次部署可預覽內建空清單。正式啟用時，先關閉舊的公開檔案入口，完成自建 HTTPS 伺服器設定，再設定 Vercel 的 `ATLAS_ACCESS_ORIGIN` 與 `NEXT_PUBLIC_ARCHIVE_BASE_URL`，例如 `https://data.example.org` 和 `https://data.example.org/archive/`。只有 `catalog.json` 可匿名讀取。每小時發佈新檔時只需更新資料伺服器及清單。
 
 ## 預覽網站內容
 
@@ -65,9 +67,9 @@ npm ci
 npm run dev
 ```
 
-開啟 [英文首頁](http://localhost:3000/) 或 [繁體中文首頁](http://localhost:3000/zh/)，可從右上角切換語言。
+開啟 [英文首頁](http://localhost:3000/) 或 [繁體中文首頁](http://localhost:3000/zh/)，可從右上角切換語言。這種預覽只供檢查頁面，測試登入及下載請用 [本機完整預覽](access/README.md#本機預覽與測試)。
 
-## 透過 HTTP 部署至自建伺服器
+## 自建 HTTP 靜態展示站（不含登入及檔案下載）
 
 站台使用 `http://伺服器IP:10443/`。以下以 Ubuntu 22.04 或 24.04、Node.js 22.13 以上、npm、Python 3.9 以上為例。
 
@@ -105,13 +107,13 @@ curl -fsS http://127.0.0.1:10443/archive/catalog.json
 git pull --ff-only && npm --prefix atlas-site run deploy
 ```
 
-網站預設根目錄為 `/srv/atlas/current`。`/archive/` 指向 `/srv/atlas-store/published/`。更新網站時會切換版本連結並沿用持久化資料。使用自訂路徑時，部署前設定 `ATLAS_WEB_ROOT` 與 `ATLAS_STORE`，安裝 Nginx 時加上 `--web-root "$ATLAS_WEB_ROOT"`。如有更新 Nginx 設定，重跑安裝程式以載入新設定。
+網站預設根目錄為 `/srv/atlas/current`。靜態站只連接 `/srv/atlas-store/published/catalog.json`。其餘 `/archive/` 路徑和 `/access/` 在 HTTP 站均停用。更新網站時會切換版本連結並沿用持久化資料。使用自訂路徑時，部署前設定 `ATLAS_WEB_ROOT` 與 `ATLAS_STORE`，安裝 Nginx 時加上 `--web-root "$ATLAS_WEB_ROOT"`。如有更新 Nginx 設定，重跑安裝程式以載入新設定。
 
 ## 首批選擇
 
 | 順序 | 資料集 | 建議起步範圍與核對 |
 | --- | --- | --- |
-| 首批 | Ethereum Blocks、Transactions、Transaction Receipts | 取同一個 UTC 日、同一段 finalized 高度。每個區塊一列，每筆交易對應一份收據。核對交易順序、雜湊、收據及總筆數。 |
+| 首批 | Ethereum Blocks、Transactions、Transaction Receipts | 取同一個 UTC 小時、同一段 finalized 高度。每個區塊一列，每筆交易對應一份收據。核對交易順序、雜湊、收據及總筆數。 |
 | 延伸 | Ethereum Event Logs | 原始事件保存在收據的 logs[]。需要按地址或 topics 篩選時，可另外展開成每個事件一列。 |
 | 起點 | ABCI State | 核對主網高度及來源 SHA-256，用相容版本的 hl-node 從 .rmp 匯出 L4 掛單。 |
 | 重播 | Raw Book Diffs | 按區塊與原始事件順序套用新增、改量和移除，保留同價位排隊順序。 |
@@ -136,23 +138,25 @@ Raw Book Diffs 的 new.sz 是新增量，update 先核對 origSz 再設為 newSz
 | Transactions | 一筆被納入該高度範圍的交易 | hash、blockHash、blockNumber、transactionIndex、from、to、value（wei）、nonce、input、gas、type、簽章與該類型適用的費率等欄位。 |
 | Transaction Receipts | 一筆交易的執行結果 | transactionHash、blockHash、transactionIndex、gasUsed、status 或 root、logs[]。 |
 
-每個 UTC 日提供三個獨立 ZIP，使用者可只下載區塊、交易或收據。收據已包含 `logs[]`，無須另下載 Event Logs。時間採半開區間 [startUtc, endUtc)，首末高度都包含在內。用交易的 blockHash 連回區塊 hash，將 transactionIndex 轉成整數後，區塊有序清單中該位置的雜湊應等於交易 hash。完整區間的交易檔筆數應等於所有區塊交易數之和。交易沿用所屬區塊的時間，保留以 wei 表示的整數精度與建立合約時的空 to。用 transactionHash 連回收據，核對執行狀態和實際 gas 用量。參考 [Ethereum 區塊](https://ethereum.org/developers/docs/blocks/) 與 [執行層資料規格](https://github.com/ethereum/execution-apis/tree/main/src/schemas)。
+每個 UTC 小時提供三個獨立 ZIP，使用者可只下載區塊、交易或收據。收據已包含 `logs[]`，無須另下載 Event Logs。時間採半開區間 [startUtc, endUtc)，首末高度都包含在內。用交易的 blockHash 連回區塊 hash，將 transactionIndex 轉成整數後，區塊有序清單中該位置的雜湊應等於交易 hash。完整區間的交易檔筆數應等於所有區塊交易數之和。交易沿用所屬區塊的時間，保留以 wei 表示的整數精度與建立合約時的空 to。用 transactionHash 連回收據，核對執行狀態和實際 gas 用量。參考 [Ethereum 區塊](https://ethereum.org/developers/docs/blocks/) 與 [執行層資料規格](https://github.com/ethereum/execution-apis/tree/main/src/schemas)。
 
 ## 下載單位與檔名
+
+Ethereum 紀錄與 HyperCore 事件均以 UTC 整點切分。檔名中的 `T10Z` 表示 10:00（含）至 11:00（不含）。同一資料集和 scope 在完整一天有 24 份小時檔。分檔單位與實際上架頻率分開計算。若有舊版 Ethereum 整日 ZIP，須按所屬區塊時間重新切分、核對及發佈，不能只改檔名。
 
 每個 ZIP 只含一個資料集的一個分區，使用 DEFLATE 並支援 ZIP64。包內有一份同名資料檔和 `manifest.json`。所有資料均依實際核對結果發佈，不承諾固定快照間隔。
 
 | 網路及資料集 | 分區鍵 | 資料檔 |
 | --- | --- | --- |
-| Ethereum 主網 Blocks、Transactions、Transaction Receipts、Event Logs（延伸） | 所屬區塊時間的 UTC 日，`[startUtc, endUtc)` | UTF-8 `.jsonl` |
+| Ethereum 主網 Blocks、Transactions、Transaction Receipts、Event Logs（延伸） | 所屬區塊時間的 UTC 整點小時，`[startUtc, endUtc)` | UTF-8 `.jsonl` |
 | HyperCore Raw Book Diffs、Order Status、Node Fills by Block | `block_time` 的 UTC 整點小時，`[startUtc, endUtc)` | UTF-8 `.jsonl` |
 | HyperCore ABCI State | `snapshotHeight`，另保留對應的 `snapshotTimeUtc` | 原始二進位 `.rmp` |
 
 ```text
-ethereum-mainnet-blocks-2026-12-01.zip
-ethereum-mainnet-transactions-2026-12-01.zip
-ethereum-mainnet-receipts-2026-12-01.zip
-ethereum-mainnet-logs-2026-12-01.zip
+ethereum-mainnet-blocks-2026-12-01T10Z.zip
+ethereum-mainnet-transactions-2026-12-01T10Z.zip
+ethereum-mainnet-receipts-2026-12-01T10Z.zip
+ethereum-mainnet-logs-2026-12-01T10Z.zip
 hypercore-abci-state-mainnet-900000000.zip
 hypercore-raw-book-diffs-perp-btc-2026-12-01T10Z.zip
 hypercore-order-statuses-perp-btc-2026-12-01T10Z.zip
@@ -161,16 +165,16 @@ hypercore-node-fills-by-block-perp-btc-2026-12-01T10Z.zip
 
 ### 自建儲存目錄
 
-以下高度、時間、分區均為示例。只公開 `published/`，每個末層目錄放一份 ZIP 和一份外部 `manifest.json`。網站只依 `catalog.json` 列檔。若從另一台機器同步，須先傳 ZIP 和外部清單，再以原子替換方式更新 `catalog.json`。單獨上傳 ZIP 不會讓網站自動發現檔案。
+以下高度、時間、分區均為示例。只公開 `published/catalog.json`，其餘檔案只允許授權下載。每個末層目錄放一份 ZIP 和一份外部 `manifest.json`。網站只依 `catalog.json` 列檔。若從另一台機器同步，須先傳 ZIP 和外部清單，再以原子替換方式更新 `catalog.json`。單獨上傳 ZIP 不會讓網站自動發現檔案。
 
 ```text
 published/
 ├── catalog.json
 ├── ethereum/
-│   ├── blocks/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
-│   ├── transactions/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
-│   ├── receipts/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
-│   └── logs/mainnet/2026-12-01T000000Z_2026-12-02T000000Z/
+│   ├── blocks/mainnet/2026-12-01T100000Z_2026-12-01T110000Z/
+│   ├── transactions/mainnet/2026-12-01T100000Z_2026-12-01T110000Z/
+│   ├── receipts/mainnet/2026-12-01T100000Z_2026-12-01T110000Z/
+│   └── logs/mainnet/2026-12-01T100000Z_2026-12-01T110000Z/
 └── hypercore/
     ├── abci-state/mainnet/
     │   ├── 900000000/
@@ -246,24 +250,27 @@ JSONL 每行一個 JSON 物件。工具逐行核對 UTF-8、JSON、分區與總�
 }
 ```
 
-- Ethereum 設 network=ethereum、scope=mainnet，dataset 分別為 blocks、transactions、receipts 或 logs。startUtc 設為當日 00:00:00Z，endUtc 設為次日 00:00:00Z。以 chain 物件取代 blockRange，含 chainId（1）、firstBlock、lastBlock、finalizedHeight 及 finalizedHash（0x 加 64 個十六進位字元）。區塊雜湊及完整性取自本次站外核對。
+- Ethereum 設 network=ethereum、scope=mainnet，dataset 分別為 blocks、transactions、receipts 或 logs。startUtc 設為 UTC 整點，endUtc 為下一個整點。交易、收據及事件日誌按所屬區塊的 timestamp 歸入同一小時，沿用該小時的高度範圍。以 chain 物件取代 blockRange，含 chainId（1）、firstBlock、lastBlock、finalizedHeight 及 finalizedHash（0x 加 64 個十六進位字元）。區塊雜湊及完整性取自本次站外核對。
 - Ethereum 區塊與收據採 native，交易採 native 或 extracted，事件日誌採 extracted。
 - HyperCore 事件使用 kind=native，dataset 可為 raw-book-diffs、order-statuses 或 node-fills-by-block，均須提供 blockRange。舊市場、逐筆成交、帳戶回報與 L2 版本仍保留原檔，兩個語言的目錄都只展示目前資料集。
 - 若來源在區間內遺失資料，coverage 設為 partial，gaps 依序填入一或多個帶 startUtc、endUtc、reason 的物件。僅在已獨立確認整個時段確實無事件時，才能將零筆事件檔列為 complete。
 - 每個 network、dataset、scope 和分區鍵只發佈一個 ZIP。修正資料時用同一高度或同一時段重新執行 `publish`，網址和檔名維持不變。相同內容可重試，內容變更時同步更新 ZIP、清單和 SHA-256。`schemaVersion` 描述資料欄位格式。
 - 發佈程式先在私有暫存目錄完成檢查與打包，再取得寫入鎖，逐檔替換 ZIP、manifest.json 和 catalog.json。若更新目錄失敗，程式會還原原有檔案。網站重新載入目錄即可看到更新。
 
-公開目錄 `catalog.json` 與外部 `/archive/{path}/manifest.json` 列出 `path`、`fileName` 和 ZIP 的 `sha256`。下載 `/archive/{path}/{fileName}` 後用 `shasum -a 256` 或 `sha256sum` 核對 ZIP，解壓後再以包內 `manifest.json` 的 `memberSha256` 核對資料檔。
+公開目錄 `catalog.json` 與受保護的外部 `/archive/{path}/manifest.json` 列出 `path`、`fileName` 和 ZIP 的 `sha256`。下載 `/archive/{path}/{fileName}` 後用 `shasum -a 256` 或 `sha256sum` 核對 ZIP，解壓後再以包內 `manifest.json` 的 `memberSha256` 核對資料檔。
 
 ## 本機驗證
 
 [打包與驗證工具](scripts/archive.py) 使用 Python 3 標準函式庫。[自動化測試](tests/test_archive.py) 在暫存目錄產生模擬資料，核對 ZIP 內容、SHA-256、UTC 分區、資料集欄位、重複發佈及失敗還原。測試不連接節點，無法確認真實鏈上資料是否完整。
 
-在倉庫根目錄執行以下指令可逐項查看測試結果。若要一併檢查中英文文案和[清單、日期篩選與跨時段重播](tests/catalog.test.mjs)，執行 `npm --prefix atlas-site test`。
+在倉庫根目錄執行以下指令，可檢查[帳號與網路授權](tests/test_access.py)、打包、雙語文案、網站轉寫，以及[清單、日期篩選與跨時段重播](tests/catalog.test.mjs)。
 
 ```sh
 cd atlas-site
-python3 -m unittest discover -s tests -v
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r access/requirements.txt
+npm test
 ```
 
 以下指令在 `atlas-site/` 使用[批次描述](tests/fixtures/blocks.json)與[兩筆模擬區塊](tests/fixtures/blocks.jsonl)試打包。`check` 只印出檢查結果，`publish` 會將測試 ZIP 寫入本機 `outputs/archive-demo/`，不會放進網站下載目錄。請勿將模擬資料發佈到正式儲存空間。

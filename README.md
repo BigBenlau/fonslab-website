@@ -2,9 +2,11 @@
 
 ### Deploy Atlas on Vercel
 
-Import `BigBenlau/fonslab-website` and select **`atlas-site`** as the Vercel project's **Root Directory**. The repository root contains the FonsLab app. Use `main` for production and leave Output Directory on automatic. [vercel.json](atlas-site/vercel.json) selects Next.js, `npm ci` and `npm run build`.
+Import `BigBenlau/fonslab-website` and select **`atlas-site`** as the Vercel project's **Root Directory**. The repository root contains the FonsLab app. Use `main` for production and leave Output Directory on automatic. [vercel.ts](atlas-site/vercel.ts) selects Next.js, `npm ci` and `npm run build`.
 
-The site ships with an empty catalog. Ethereum files use UTC days, HyperCore event files use UTC hours, and ABCI State snapshots use block numbers with verified UTC block times. Publish data on the separate archive server. For an external data archive, see [Vercel setup and page locations](atlas-site/README.md#vercel).
+The site ships with an empty catalog. Ethereum records and HyperCore events use one ZIP per dataset, scope and UTC hour. ABCI State snapshots are searchable by the UTC hour of the verified block time and stored by block height. Publish data on the separate archive server.
+
+Only catalog metadata is public. Registered accounts need manual payment confirmation for Ethereum and HyperCore separately. Each network can expire or be revoked independently. See [account administration and HTTPS deployment](atlas-site/access/README.md) for the server commands, Vercel environment variables and download checks. Disable old public archive routes before making paid files available.
 
 ### Local preview
 
@@ -16,9 +18,9 @@ npm ci
 npm run dev
 ```
 
-Preview the default [English site](http://localhost:3000/) or [Traditional Chinese](http://localhost:3000/zh/). Both languages share [page content](atlas-site/lib/copy.json) and [dataset definitions](atlas-site/lib/datasets.json). Update both translations together. Run `npm test` to exercise catalog filters and the archive publisher. The build checks translation pairs and internal links across all 26 English and Traditional Chinese pages, including 16 dataset detail pages.
+Preview the default [English site](http://localhost:3000/) or [Traditional Chinese](http://localhost:3000/zh/). Both languages share [page content](atlas-site/lib/copy.json) and [dataset definitions](atlas-site/lib/datasets.json). Update both translations together. The development server previews static pages. For sign-in, downloads and the full test suite, install the Python dependencies and follow the [local preview steps](atlas-site/access/README.md#本機預覽與測試). The build checks translation pairs and internal links across all 26 English and Traditional Chinese pages, including 16 dataset detail pages.
 
-### Self-hosted HTTP
+### Self-hosted HTTP for public pages only
 
 On a prepared Ubuntu server, run these commands from the repository root. Run the last command on first installation and when switching the existing Nginx site to HTTP.
 
@@ -27,7 +29,7 @@ git pull --ff-only && npm --prefix atlas-site run deploy
 sudo python3 atlas-site/nginx/install.py
 ```
 
-Visit `http://SERVER_IP:10443/`. The [Atlas project guide](atlas-site/README.md) covers first-time setup and publishing historical data from server storage.
+Visit `http://SERVER_IP:10443/`. This optional static server blocks login and archive payloads. The [Atlas project guide](atlas-site/README.md) covers first-time setup and publishing historical data from server storage.
 
 ## FonsLab website
 

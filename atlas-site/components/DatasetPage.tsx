@@ -42,7 +42,7 @@ export function DatasetPage({ locale, route }: { locale: Locale; route: Route })
         <p className="dataset-intro">{d.summary[locale]}</p>
         <div className="actions">
           <a className="button primary" href="#downloads">{t.viewFiles}<ArrowDown size={16}/></a>
-          <span>{snapshot ? t.byHeight : eth ? t.guideDaily : t.guideHourly} · {snapshot ? "RMP" : "JSONL"} · ZIP</span>
+          <span>{snapshot ? t.byHeight : t.guideHourly} · {snapshot ? "RMP" : "JSONL"} · ZIP</span>
           {d.id === "logs" && <span className="priority">{d.priority[locale]}</span>}
         </div>
       </header>

@@ -38,7 +38,10 @@ def deploy():
         with tempfile.TemporaryDirectory(dir=root) as temp:
             stage = Path(temp) / "site"
             shutil.copytree(output, stage, ignore=lambda directory, _: {"archive"} if Path(directory) == output else set())
-            (stage / "archive").symlink_to(published, target_is_directory=True)
+            # Expose only the replaceable catalog. Linking the whole published directory
+            # would let the static server serve paid files outside the authorization service.
+            (stage / "archive").mkdir()
+            (stage / "archive" / "catalog.json").symlink_to(published / "catalog.json")
             release = releases / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
             stage.rename(release)
             pointer = Path(temp) / "current"

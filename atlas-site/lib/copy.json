@@ -152,8 +152,8 @@
     "en": "Files and time windows"
   },
   "ethGuide": {
-    "zh": "Blocks、Transactions 和 Transaction Receipts 按區塊時間（Unix 秒）以 UTC 分日。用 blockHash 和 transactionIndex 核對交易位置，再以 transactionHash 連接收據。每份收據的 logs[] 保留該筆交易的事件，Event Logs 可由這些陣列逐筆展開。",
-    "en": "Blocks, Transactions and Transaction Receipts use UTC days based on block time in Unix seconds. Check each transaction’s position with blockHash and transactionIndex, then join its receipt by transactionHash. Each receipt retains its logs[] array, which can be flattened into Event Logs."
+    "zh": "Blocks、Transactions 和 Transaction Receipts 按所屬區塊時間（Unix 秒）以 UTC 整點分檔，每小時一份。用 blockHash 和 transactionIndex 核對交易位置，再以 transactionHash 連接收據。每份收據的 logs[] 保留該筆交易的事件，Event Logs 可由這些陣列逐筆展開。",
+    "en": "Blocks, Transactions and Transaction Receipts are split by UTC hour using the block timestamp in Unix seconds. Check each transaction’s position with blockHash and transactionIndex, then join its receipt by transactionHash. Each receipt retains its logs[] array, which can be flattened into Event Logs."
   },
   "hlGuide": {
     "zh": "L4 保留每個價位的個別掛單及其排隊順序。選擇一份起始狀態與同一市場、同一高度範圍的事件檔案。",
@@ -228,8 +228,8 @@
     "en": "Coverage"
   },
   "boundsText": {
-    "zh": "Ethereum 按 UTC 日分檔，HyperCore 事件按 UTC 小時分檔。時段含起點、不含終點，區塊範圍包含首末高度。ABCI State 以 snapshotHeight 識別單一區塊，snapshotTimeUtc 記錄該區塊時間。",
-    "en": "Ethereum files cover UTC days. HyperCore events cover UTC hours. Time windows include the start and exclude the end. Block ranges include both endpoints. ABCI State identifies one block by snapshotHeight and its time by snapshotTimeUtc."
+    "zh": "Ethereum 紀錄與 HyperCore 事件均按 UTC 整點分檔，每個資料集每小時一份 ZIP。時段含起點、不含終點，區塊範圍則包含首末高度。ABCI State 以 snapshotHeight 識別快照，按區塊時間 snapshotTimeUtc 查找所屬小時。",
+    "en": "Ethereum records and HyperCore events use one ZIP per dataset and UTC hour. Time windows include the start and exclude the end. Block ranges include both endpoints. Each ABCI State snapshot is identified by snapshotHeight and grouped by the UTC hour of its block time, snapshotTimeUtc."
   },
   "integrity": {
     "zh": "檔案完整性",
@@ -248,8 +248,8 @@
     "en": "Historical data downloads"
   },
   "downloadIntro": {
-    "zh": "Ethereum 紀錄按 UTC 日、HyperCore 事件按 UTC 小時、ABCI State 按區塊高度選取。每份 ZIP 只含一項資料集。",
-    "en": "Choose Ethereum records by UTC day, HyperCore events by UTC hour or ABCI State by block height. Each ZIP contains one dataset."
+    "zh": "Ethereum 紀錄與 HyperCore 事件按 UTC 小時分檔，每份 ZIP 只含一項資料集。ABCI State 可按快照所在的小時或區塊高度查找。",
+    "en": "Ethereum records and HyperCore events are split by UTC hour, with one dataset per ZIP. Find ABCI State snapshots by UTC hour or block height."
   },
   "staticCatalog": {
     "zh": "查看原始檔案目錄",
@@ -304,8 +304,8 @@
     "en": "First release in preparation"
   },
   "emptyBody": {
-    "zh": "現可查閱 Ethereum 與 HyperCore 的資料規格。檔案通過核驗並發佈後，這裡會列出下載連結及校驗碼。",
-    "en": "Specifications are available for Ethereum and HyperCore. Verified files and their checksums will appear here as they are published."
+    "zh": "現可查閱 Ethereum 與 HyperCore 的資料規格。檔案通過核驗並發佈後，這裡會列出檔案及校驗碼。",
+    "en": "You can explore the Ethereum and HyperCore specifications now. Verified files and their checksums will appear here as they are published."
   },
   "adjust": {
     "zh": "可調整日期、小時、網路或分區，查看其他檔案。",
@@ -376,8 +376,8 @@
     "en": "Download"
   },
   "manifest": {
-    "zh": "查看發佈清單",
-    "en": "View manifest"
+    "zh": "下載發佈清單",
+    "en": "Download manifest"
   },
   "native": {
     "zh": "原生紀錄",
@@ -408,8 +408,8 @@
     "en": "All hours"
   },
   "member": {
-    "zh": "包內檔案",
-    "en": "Data file"
+    "zh": "我的帳號",
+    "en": "My account"
   },
   "memberHash": {
     "zh": "原檔 SHA-256",
@@ -420,8 +420,8 @@
     "en": "Download Guide"
   },
   "guideIntro": {
-    "zh": "按 UTC 日選取 Ethereum 資料、按 UTC 小時選取 HyperCore 事件，或按區塊高度選取 ABCI State。下載 ZIP 後以 SHA-256 核對檔案。",
-    "en": "Choose Ethereum records by UTC day, HyperCore events by UTC hour or ABCI State by block height. Download a ZIP and verify it with SHA-256."
+    "zh": "按 UTC 小時查找 Ethereum 和 HyperCore 檔案，亦可按區塊高度查找 ABCI State。了解如何開通付費下載，並以 SHA-256 核對每份 ZIP。",
+    "en": "Find Ethereum and HyperCore files by UTC hour or locate ABCI State by block height. Learn how to activate paid downloads and verify each ZIP with SHA-256."
   },
   "guideChoose": {
     "zh": "選擇資料集",
@@ -442,10 +442,6 @@
   "guideCatalog": {
     "zh": "讀取下載清單",
     "en": "Read the catalog"
-  },
-  "guideDaily": {
-    "zh": "每日 · UTC",
-    "en": "Daily · UTC"
   },
   "guideHourly": {
     "zh": "每小時 · UTC",
@@ -472,8 +468,8 @@
     "en": "Select a partition"
   },
   "guidePickText": {
-    "zh": "Ethereum 按 UTC 日選取。HyperCore 事件的 09:00 檔案涵蓋至 10:00 前。只填開始日期會選取當天，填寫結束日期可將範圍擴展至該日。ABCI State 可按高度查找，亦可選取不晚於指定 UTC 時間的最近快照。",
-    "en": "Choose a UTC day for Ethereum. For HyperCore events, 09:00 covers the hour up to but excluding 10:00. A start date alone selects one day. Add an end date to include that day and all intervening dates. Find ABCI State by height or choose the nearest snapshot at or before a UTC time."
+    "zh": "兩個網路都以 UTC 整點劃分時段。選 09:00 會列出 09:00 起至 10:00 前的檔案。只填開始日期會列出當日所有已上架的小時檔。若選了多天和指定小時，則列出起訖日期內每天的該小時。ABCI State 另可按高度查找，或選取不晚於指定時間的最近快照。",
+    "en": "Both networks use UTC hours. Select 09:00 for files from 09:00 up to but excluding 10:00. A start date alone lists all available hours that day. With a date range, the selected hour applies to each day, including both dates. You can also find ABCI State by height or choose the latest snapshot at or before a given time."
   },
   "guideInspect": {
     "zh": "確認檔案涵蓋範圍",
@@ -488,12 +484,12 @@
     "en": "Save the ZIP and checksum"
   },
   "guideSaveText": {
-    "zh": "按「下載 ZIP」儲存該檔案。按「查看發佈清單」開啟外部 manifest.json，記下 sha256 和 memberSha256。找不到檔案時，先清除篩選，再核對 UTC 時段及上架狀態。",
-    "en": "Select “Download ZIP” to save just that file. Open “View manifest” for the external manifest.json and record sha256 and memberSha256. If nothing matches, clear the filters and check the UTC window and publication status."
+    "zh": "確認權限已開通後，按「下載 ZIP」。展開詳情並下載 manifest.json，記下 sha256 和 memberSha256。找不到檔案時，請核對 UTC 時段及上架狀態。",
+    "en": "With access active, select “Download ZIP”. Expand the details and download manifest.json to record sha256 and memberSha256. If nothing matches, check the UTC window and publication status."
   },
   "guideCurl": {
-    "zh": "在空白資料夾中使用 curl。Windows PowerShell 使用者請將 curl 換成 curl.exe。要下載指定時段，請在下載目錄對「下載 ZIP」按右鍵，複製連結網址，替換下方的 ZIP_URL 並保留引號。",
-    "en": "Run curl in an empty folder. In Windows PowerShell, use curl.exe in place of curl. To download a specific window, right-click “Download ZIP” in the catalog, copy the link address and replace ZIP_URL below, keeping the quotes."
+    "zh": "在「我的帳號」產生有效期 15 分鐘的權杖。在 Bash 或 Zsh 執行第一行指令，貼上權杖後按 Enter。選取檔案，或將 ZIP_URL 換成從檔案詳情複製的連結。在空白資料夾執行 curl，完成後用 unset ATLAS_TOKEN 清除權杖。",
+    "en": "In My account, generate a 15-minute token. In Bash or Zsh, run the first command, paste the token and press Enter. Select a file or replace ZIP_URL with a link copied from its details. Run curl in an empty folder. Clear the token with unset ATLAS_TOKEN when finished."
   },
   "guideLatest": {
     "zh": "使用最新一份涵蓋完整的 ZIP",
@@ -532,8 +528,8 @@
     "en": "In catalog.json, match network, dataset and scope. For ABCI State, use snapshotHeight and snapshotTimeUtc. For events and Ethereum, select startUtc (inclusive) and endUtc (exclusive). Check coverage and gaps. The publishedAt field records the publication time."
   },
   "guideUrlText": {
-    "zh": "以 catalog.json 所在目錄為基準，從選中的紀錄組合相對路徑。請沿用清單內的檔名和路徑。",
-    "en": "Resolve these relative paths against the directory containing catalog.json. Use the exact path and fileName from the selected entry."
+    "zh": "以下路徑以 catalog.json 所在目錄為基準。目錄可公開查閱，每次請求檔案或發佈清單都會核對付費權限。",
+    "en": "Resolve these paths against the directory containing catalog.json. The catalog is public. File and manifest URLs require paid access on every request."
   },
   "guideCopy": {
     "zh": "複製指令",
@@ -580,8 +576,8 @@
     "en": "Data Organization"
   },
   "organisationText": {
-    "zh": "紀錄按 UTC 日或小時分檔，狀態快照按高度識別。我們保留原始欄位、時間精度與事件順序。",
-    "en": "We group records by UTC day or hour and identify state snapshots by height. We retain original fields, timestamp precision and event order."
+    "zh": "Ethereum 紀錄與 HyperCore 事件均按 UTC 小時分檔。狀態快照按區塊高度識別。我們保留原始欄位、時間精度與事件順序。",
+    "en": "We group Ethereum records and HyperCore events by UTC hour and identify state snapshots by block height. We retain original fields, timestamp precision and event order."
   },
   "integrityTitle": {
     "zh": "資料核驗",
@@ -656,8 +652,8 @@
     "en": "Reproducing a study often means finding the same transactions across separate node files, aligning timestamps with block heights and checking for missing records."
   },
   "missionApproach": {
-    "zh": "我們將每個檔案追溯至節點原始紀錄。Ethereum 以 UTC 日分檔，HyperCore 事件按 UTC 小時整理，ABCI State 對應特定區塊高度。發佈清單記錄來源、涵蓋範圍及校驗碼。",
-    "en": "We trace each file back to its node records. Ethereum data follows UTC days, HyperCore events follow UTC hours and each ABCI State is tied to a specific block height. A manifest records the source, coverage and checksums."
+    "zh": "每個檔案都可追溯至節點原始紀錄。Ethereum 紀錄與 HyperCore 事件均按 UTC 小時分檔，ABCI State 保留對應的區塊高度與時間。發佈清單記錄來源、涵蓋範圍及校驗碼。",
+    "en": "We trace each file back to its node records. Ethereum records and HyperCore events use the same UTC hour boundaries. Each ABCI State snapshot retains its block height and time. A manifest records the source, coverage and checksums."
   },
   "principal": {
     "zh": "項目負責人",
@@ -812,8 +808,8 @@
     "en": "Checksums"
   },
   "frequency": {
-    "zh": "UTC 日、小時或區塊高度",
-    "en": "UTC day, hour or block height"
+    "zh": "每小時（UTC）· 快照按區塊高度",
+    "en": "Hourly (UTC) · Snapshots by block height"
   },
   "challenge": {
     "zh": "金融研究面對的資料挑戰",
@@ -856,8 +852,8 @@
     "en": "By block height"
   },
   "hyperCadence": {
-    "zh": "快照按區塊高度 · 事件按 UTC 小時",
-    "en": "Snapshots by block height · Hourly events (UTC)"
+    "zh": "事件每小時（UTC）· 快照按區塊高度",
+    "en": "Hourly events (UTC) · Snapshots by block height"
   },
   "questionBlock": {
     "zh": "一筆交易如何執行？",
@@ -1064,8 +1060,8 @@
     "en": "Identify the transaction"
   },
   "ethCheck1": {
-    "zh": "選用同一 UTC 日的 Blocks、Transactions 及 Transaction Receipts。將 blockHash 與區塊雜湊比對，把 transactionIndex 轉為整數，核對 transactions[transactionIndex] 是否等於交易雜湊。",
-    "en": "Use the same UTC day for Blocks, Transactions and Transaction Receipts. Match blockHash to the block hash. Read transactionIndex as an integer and confirm that transactions[transactionIndex] equals the transaction hash."
+    "zh": "選用同一 UTC 小時的 Blocks、Transactions 及 Transaction Receipts。將 blockHash 與區塊雜湊比對，把 transactionIndex 轉為整數，核對 transactions[transactionIndex] 是否等於交易雜湊。",
+    "en": "Use the same UTC hour for Blocks, Transactions and Transaction Receipts. Match blockHash to the block hash. Read transactionIndex as an integer and confirm that transactions[transactionIndex] equals the transaction hash."
   },
   "ethStep2": {
     "zh": "核對執行結果與用量",
@@ -1152,8 +1148,8 @@
     "en": "ABCI State Snapshots"
   },
   "guideMulti": {
-    "en": "Select multiple files to see their combined size. Export the JSON list with source links and SHA-256 checksums, or copy the download URLs or curl commands. Changing filters keeps your selection on this page.",
-    "zh": "勾選多份檔案即可查看總大小。可匯出含來源連結和 SHA-256 校驗碼的 JSON 清單，也可複製下載網址或 curl 指令。在本頁切換篩選條件時會保留勾選。"
+    "zh": "勾選檔案即可查看總大小。僅勾選已開通網路的檔案時，可匯出含連結和 SHA-256 校驗碼的 JSON 清單，或複製網址及 curl 指令。匯出的清單及指令均不含登入憑證。",
+    "en": "Select files to see the total size. Select only active networks to export links and SHA-256 checksums in JSON or copy URLs and curl commands. The exported list and commands contain no credentials."
   },
   "findSnapshot": {
     "zh": "查找 ABCI State 快照",
@@ -1166,5 +1162,173 @@
   "replayHour": {
     "zh": "事件檔",
     "en": "Event files"
+  },
+  "signIn": {
+    "zh": "登入",
+    "en": "Sign in"
+  },
+  "join": {
+    "zh": "註冊帳號",
+    "en": "Create account"
+  },
+  "signOut": {
+    "zh": "登出",
+    "en": "Sign out"
+  },
+  "memberClose": {
+    "zh": "關閉帳號視窗",
+    "en": "Close account window"
+  },
+  "memberEmail": {
+    "zh": "電郵地址",
+    "en": "Email address"
+  },
+  "memberPassword": {
+    "zh": "密碼",
+    "en": "Password"
+  },
+  "passwordRule": {
+    "zh": "請使用 15 至 128 個字元，建議使用較長且不重複的密碼。",
+    "en": "Use 15 to 128 characters. A long, unique passphrase works well."
+  },
+  "newAccount": {
+    "zh": "尚未註冊？建立帳號",
+    "en": "New to Atlas? Create an account"
+  },
+  "existingAccount": {
+    "zh": "已有帳號？登入",
+    "en": "Already registered? Sign in"
+  },
+  "memberId": {
+    "zh": "帳號識別碼",
+    "en": "Account ID"
+  },
+  "memberUntil": {
+    "zh": "權限到期時間",
+    "en": "Access ends at"
+  },
+  "memberRefresh": {
+    "zh": "更新狀態",
+    "en": "Refresh status"
+  },
+  "memberBusy": {
+    "zh": "請稍候…",
+    "en": "Please wait…"
+  },
+  "memberGuest": {
+    "zh": "分網路付費下載",
+    "en": "Paid access by network"
+  },
+  "memberIntro": {
+    "zh": "目錄可公開查閱。下載前請註冊並登入，待 Atlas 確認相應網路的款項後即可下載。Ethereum 和 HyperCore 分別授權。",
+    "en": "The catalog is public. Downloads require a registered account and confirmed payment for the selected network. Ethereum and HyperCore access are separate."
+  },
+  "memberJoinIntro": {
+    "zh": "註冊後會取得帳號識別碼。Atlas 核對款項後，按所購網路分別開通 Ethereum 和 HyperCore 下載權限。",
+    "en": "Register for an account ID. Atlas activates Ethereum and HyperCore downloads separately after confirming payment for each network."
+  },
+  "memberPending": {
+    "zh": "待確認付款",
+    "en": "Awaiting payment confirmation"
+  },
+  "memberPendingText": {
+    "zh": "如需開通某個網路，請透過與 Atlas 約定的渠道付款，並提供網路名稱、帳號識別碼和註冊電郵。確認收款後請更新狀態。",
+    "en": "To activate a network, provide your Atlas contact with the network name, account ID and registered email when arranging payment. Refresh your status once payment is confirmed."
+  },
+  "memberActive": {
+    "zh": "已開通下載",
+    "en": "Access active"
+  },
+  "memberActiveText": {
+    "zh": "已開通網路的檔案可在目錄下載。使用 curl 時，請在下方產生權杖。",
+    "en": "Download files from your active networks in the catalog. For curl, generate a token below."
+  },
+  "memberExpired": {
+    "zh": "下載權限已到期",
+    "en": "Access expired"
+  },
+  "memberRevoked": {
+    "zh": "下載權限已撤銷",
+    "en": "Access revoked"
+  },
+  "memberInactiveText": {
+    "zh": "請向 Atlas 提供帳號識別碼以核對付款及下載權限，確認後再更新狀態。",
+    "en": "Contact Atlas with your account ID to check your payment and access. Refresh your status after confirmation."
+  },
+  "memberPayment": {
+    "zh": "付款說明",
+    "en": "Payment instructions"
+  },
+  "memberToken": {
+    "zh": "產生命令列權杖",
+    "en": "Generate command-line token"
+  },
+  "tokenHelp": {
+    "zh": "權杖有效期為 15 分鐘，只適用於產生時已開通的網路。開通其他網路後請重新產生，舊權杖將失效。請妥善保管。",
+    "en": "Valid for 15 minutes on currently active networks. Regenerate after a new network is activated. The previous token will stop working. Keep this token private."
+  },
+  "tokenExpiry": {
+    "zh": "權杖到期時間",
+    "en": "Token expires at"
+  },
+  "memberOffline": {
+    "zh": "帳號服務暫時無法使用，請稍後再試。",
+    "en": "Account service unavailable. Try again later."
+  },
+  "memberCredentials": {
+    "zh": "請檢查電郵地址及密碼後再試。",
+    "en": "Check your email and password and try again."
+  },
+  "memberInvalid": {
+    "zh": "請填寫有效電郵及 15 至 128 個字元的密碼。",
+    "en": "Enter a valid email and a password of 15 to 128 characters."
+  },
+  "memberConflict": {
+    "zh": "無法使用此電郵註冊。如已有帳號，請登入。",
+    "en": "Unable to register with this email. If you already have an account, sign in."
+  },
+  "memberLimited": {
+    "zh": "嘗試次數過多，請稍後再試。",
+    "en": "Too many attempts. Please wait before trying again."
+  },
+  "memberSession": {
+    "zh": "登入已失效，請重新登入。",
+    "en": "Your session has ended. Sign in again."
+  },
+  "memberChanged": {
+    "zh": "檔案已更正或下架。請重新載入目錄並核對校驗碼。",
+    "en": "The file has changed or is no longer available. Reload the catalog and check the checksum."
+  },
+  "memberDownload": {
+    "zh": "查看權限",
+    "en": "Check access"
+  },
+  "memberCommandHint": {
+    "zh": "使用 curl 前，請在「我的帳號」產生權杖。複製的連結及指令均不含您的權杖。",
+    "en": "For curl, generate a token in My account. Copied links and commands never include your token."
+  },
+  "guidePaid": {
+    "zh": "註冊及確認付款",
+    "en": "Register and confirm payment"
+  },
+  "guidePaidText": {
+    "zh": "註冊後，透過與 Atlas 約定的渠道付款，註明購買 Ethereum、HyperCore 或兩者，並提供帳號識別碼和註冊電郵。Atlas 確認收款後，在「我的帳號」更新狀態即可查看各網路的權限和 UTC 到期時間。",
+    "en": "Create an account. When arranging payment with Atlas, specify Ethereum, HyperCore or both and include your account ID and registered email. After Atlas confirms receipt, open My account and refresh to see each network’s status and expiry in UTC."
+  },
+  "guideWindows": {
+    "zh": "在 PowerShell 7，執行 $ATLAS_TOKEN = Read-Host -MaskInput -Prompt 'Token'，下載指令將 curl 換成 curl.exe。完成後執行 Remove-Variable ATLAS_TOKEN。",
+    "en": "In PowerShell 7, use $ATLAS_TOKEN = Read-Host -MaskInput -Prompt 'Token' and replace curl with curl.exe. Clear the token with Remove-Variable ATLAS_TOKEN."
+  },
+  "memberCheck": {
+    "zh": "請在「我的帳號」查看付款說明或更新權限。",
+    "en": "Open My account for payment instructions or to refresh your access."
+  },
+  "memberUnlimited": {
+    "zh": "不設到期日",
+    "en": "No expiry"
+  },
+  "memberSelection": {
+    "zh": "已選檔案包含未開通的網路。請只勾選已開通網路的檔案再匯出。",
+    "en": "This selection includes a network without active access. Select only files from your active networks to export."
   }
 }

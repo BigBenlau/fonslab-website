@@ -4,6 +4,8 @@ import { FooterGuideLink, Navigation, Wordmark } from "./Navigation";
 import { basePath, labels, locales, type Locale } from "@/lib/i18n";
 import "@/app/globals.css";
 import "@/app/archive.css";
+import "@/app/account.css";
+import { AccountProvider } from "./Account";
 
 export function pageMetadata(locale: Locale, page: "home" | "about" | "docs" | "data" | "guide"): Metadata {
   const t = labels(locale);
@@ -41,8 +43,10 @@ export function SiteLayout({ locale, children }: { locale: Locale; children: Rea
     <html lang={locales[locale].lang}>
       <body>
         <a className="skip" href="#main">{t.skip}</a>
-        <Navigation locale={locale} />
-        {children}
+        <AccountProvider locale={locale}>
+          <Navigation locale={locale} />
+          {children}
+        </AccountProvider>
         <footer className="footer">
           <div className="wrap footer-in">
             <Link className="brand-link" href={root} aria-label={t.home}><Wordmark /></Link>

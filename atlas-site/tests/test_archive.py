@@ -21,8 +21,6 @@ def descriptor(**updates):
         "timeConvention": "UTC", "kind": "native", "coverage": "complete", "gaps": [],
         "expectedRecords": 1,
     }
-    if updates.get("network") == "ethereum":
-        meta["endUtc"] = "2025-01-02T00:00:00Z"
     meta.update(updates)
     if meta["dataset"] == "node-fills-by-block":
         meta.setdefault("blockRange", {"firstBlock": 101, "lastBlock": 101})
@@ -107,19 +105,19 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(self.read_member(repaired), gzip.decompress(self.file.read_bytes()))
         self.assertEqual(self.catalog(), [repaired])
 
-    def test_example_daily_archive(self):
+    def test_example_hourly_archive(self):
         fixtures = Path(__file__).parent / "fixtures"
         meta = archive.read_json(fixtures / "blocks.json")
         source = fixtures / "blocks.jsonl"
         info = archive.publish(self.store, source, meta)
-        self.assertEqual(info["fileName"], "ethereum-mainnet-blocks-2025-01-01.zip")
-        self.assertEqual(info["path"], "ethereum/blocks/mainnet/2025-01-01T000000Z_2025-01-02T000000Z")
+        self.assertEqual(info["fileName"], "ethereum-mainnet-blocks-2025-01-01T00Z.zip")
+        self.assertEqual(info["path"], "ethereum/blocks/mainnet/2025-01-01T000000Z_2025-01-01T010000Z")
         self.assertEqual(self.read_member(info), source.read_bytes())
         corrected = archive.publish(self.store, source, dict(meta, source="corrected test description"))
         self.assertEqual(self.catalog(), [corrected])
         self.assertEqual(len(list(self.store.rglob("*.zip"))), 1)
 
-    def test_separate_daily_ethereum_zips(self):
+    def test_separate_hourly_ethereum_zips(self):
         chain = {"chainId": 1, "firstBlock": 100, "lastBlock": 100, "finalizedHeight": 110, "finalizedHash": "0x"+"1"*64}
         rows = {"blocks": {"number": "0x64", "timestamp": 1735689600, "transactions": ["0xff"]},
                 "transactions": {"blockNumber": 100, "hash": "0xff", "value": "0xffff"},
@@ -129,7 +127,7 @@ class ArchiveTests(unittest.TestCase):
             source = self.root / (dataset + ".jsonl")
             source.write_bytes((json.dumps(row) + "\n").encode())
             info = archive.publish(self.store, source, meta)
-            self.assertEqual(info["fileName"], f"ethereum-mainnet-{dataset}-2025-01-01.zip")
+            self.assertEqual(info["fileName"], f"ethereum-mainnet-{dataset}-2025-01-01T00Z.zip")
             self.assertEqual(self.read_member(info), source.read_bytes())
             self.assertEqual(info["sha256"], archive.inspect_file(source, meta)["sha256"])
         self.assertEqual(len(self.catalog()), 3)
@@ -137,12 +135,49 @@ class ArchiveTests(unittest.TestCase):
             archive.inspect_file(source, dict(meta, dataset="transactions"))
         with self.assertRaisesRegex(ValueError, "收據須有"):
             archive.inspect_file(self.root / "transactions.jsonl", meta)
-        with self.assertRaisesRegex(ValueError, "UTC 日"):
-            archive.validate(dict(meta, endUtc="2025-01-01T01:00:00Z"))
-        with self.assertRaisesRegex(ValueError, "UTC 日"):
-            archive.validate(dict(meta, startUtc="2025-01-01T01:00:00Z", endUtc="2025-01-02T01:00:00Z"))
+        logs = dict(meta, dataset="logs", kind="extracted")
+        archive.validate(logs)
+        self.assertEqual(archive.data_filename(logs), "ethereum-mainnet-logs-2025-01-01T00Z.zip")
+        for change in ({"endUtc": "2025-01-02T00:00:00Z"}, {"endUtc": "2025-01-01T00:59:59Z"},
+                       {"startUtc": "2025-01-01T01:05:00Z", "endUtc": "2025-01-01T02:05:00Z"}):
+            with self.assertRaisesRegex(ValueError, "UTC 整點小時"):
+                archive.validate(dict(meta, **change))
         with self.assertRaisesRegex(ValueError, "高度"):
             archive.inspect_file(source, dict(meta, chain=dict(chain, firstBlock=101, lastBlock=101)))
+
+    def test_ethereum_hour_boundaries_and_distinct_packages(self):
+        fixtures = Path(__file__).parent / "fixtures"
+        meta = archive.read_json(fixtures / "blocks.json")
+        source = self.root / "blocks.jsonl"
+        rows = [json.loads(line) for line in (fixtures / "blocks.jsonl").read_text().splitlines()]
+        def write_times(first, last):
+            source.write_text("".join(json.dumps(dict(row, timestamp=ts)) + "\n"
+                                      for row, ts in zip(rows, (first, last))))
+        midnight = 1735689600
+        write_times(midnight, hex(midnight + 3599))
+        first = archive.publish(self.store, source, meta)
+        write_times(midnight, midnight + 3600)
+        with self.assertRaisesRegex(ValueError, "區塊時間超出 UTC 小時"):
+            archive.inspect_file(source, meta)
+        late = dict(meta, startUtc="2025-01-01T23:00:00Z", endUtc="2025-01-02T00:00:00Z")
+        with self.assertRaisesRegex(ValueError, "區塊時間超出 UTC 小時"):
+            archive.inspect_file(source, late)
+        write_times(hex(midnight + 23 * 3600), midnight + 86400 - 1)
+        last = archive.publish(self.store, source, late)
+        self.assertEqual(last["fileName"], "ethereum-mainnet-blocks-2025-01-01T23Z.zip")
+        self.assertNotEqual(first["path"], last["path"])
+        self.assertEqual(len(self.catalog()), 2)
+
+    def test_hourly_publish_does_not_overwrite_a_legacy_day(self):
+        fixtures = Path(__file__).parent / "fixtures"
+        meta = archive.read_json(fixtures / "blocks.json")
+        published = archive.initialize(self.store)
+        legacy = {"formatVersion": 1, "releases": [dict(meta, endUtc="2025-01-02T00:00:00Z")]}
+        archive.replace_catalog(self.store, published, legacy)
+        with self.assertRaisesRegex(ValueError, "日檔"):
+            archive.publish(self.store, fixtures / "blocks.jsonl", meta)
+        self.assertEqual(archive.read_catalog(published), legacy)
+        self.assertEqual(list(published.rglob("*.zip")), [])
 
     def test_hour_rollover_and_zip64(self):
         source = self.root / "events.jsonl"
@@ -278,7 +313,7 @@ class ArchiveTests(unittest.TestCase):
                 if dataset["network"] == "ethereum":
                     meta = descriptor(network="ethereum", dataset=name, scope="mainnet",
                                       kind="extracted" if name == "logs" else "native",
-                                      startUtc="2026-12-01T00:00:00Z", endUtc="2026-12-02T00:00:00Z",
+                                      startUtc="2026-12-01T00:00:00Z", endUtc="2026-12-01T01:00:00Z",
                                       chain={"chainId": 1, "firstBlock": 100, "lastBlock": 100,
                                              "finalizedHeight": 100, "finalizedHash": "0x" + "a" * 64})
                 else:

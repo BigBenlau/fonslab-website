@@ -1,0 +1,101 @@
+.nav-member {
+  background: none;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  color: var(--forest);
+  font-size: .93rem;
+  padding: .55rem 0;
+  white-space: nowrap;
+}
+.nav-member:hover { color: var(--deep); text-decoration: underline; text-underline-offset: .25em; }
+.member-dialog {
+  width: min(29rem, calc(100vw - 2rem));
+  padding: clamp(1.35rem, 4vw, 2.2rem);
+  max-height: 90dvh;
+  border: none;
+  border-top: 4px solid var(--deep);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.member-dialog::backdrop { background: rgb(11 34 23 / .52); }
+body:has(.member-dialog[open]) { overflow: hidden; }
+.member-close {
+  position: absolute;
+  right: .75rem;
+  top: .75rem;
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  place-items: center;
+  color: var(--forest);
+  background: none;
+  border: none;
+}
+.member-dialog h2 { font-size: clamp(2.1rem, 4vw, 2.5rem); margin: 1.15rem 0 .65rem; color: var(--forest); }
+.member-dialog p:not(.eyebrow) { font-size: .95rem; line-height: 1.6; margin-bottom: 1rem; }
+.member-dialog label { display: block; margin-top: 1rem; font-size: .9rem; font-weight: 500; }
+.member-dialog input {
+  display: block;
+  margin: .3rem 0;
+  padding: .65rem .8rem;
+  width: 100%;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--sage);
+  border-radius: .25rem;
+  font-size: 1rem;
+}
+.member-dialog p.member-small, .member-token span { font-weight: 400; font-size: .84rem; color: var(--muted); }
+.member-dialog form .button { width: 100%; }
+.member-dialog .member-swap { margin-top: 1rem; }
+.member-dialog dl { padding-block: .5rem; border-block: 1px solid var(--line); margin-bottom: 1.2rem; }
+.member-dialog dl div, .member-actions { display: flex; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; flex-wrap: wrap; }
+.member-dialog dl div { font-size: .9rem; margin: .25rem 0; }
+.member-dialog dt { color: var(--muted); }
+.member-dialog dd { margin: 0; }
+.member-actions { margin-top: 1.3rem; border-top: 1px solid var(--line); padding-top: .95rem; }
+.member-dialog p.warning { color: var(--warning); margin-top: 1rem; }
+.access-notice {
+  margin: 0 0 1.6rem;
+  padding: 1.15rem 1.35rem;
+  background: var(--mist);
+  color: var(--forest);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: .85rem;
+  align-items: center;
+}
+.access-notice > svg { align-self: start; margin-top: .24rem; }
+.access-notice .button { background: var(--paper); }
+.access-notice p, .docs-body .access-notice p { margin: .1rem 0 0; color: var(--body); font-size: .93rem; }
+@media (max-width: 960px) {
+  .nav-member { justify-content: center; min-height: 44px; }
+}
+@media (max-width: 620px) {
+  .access-notice { grid-template-columns: auto 1fr; padding: 1rem; gap: .6rem; }
+  .access-notice .button { grid-column: 2; justify-self: start; }
+}
+.member-grants { list-style: none; margin: 0; padding: 0; }
+.member-grants li {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: .15rem .6rem;
+  font-size: .91rem; padding-block: .3rem;
+}
+.member-grants li + li { border-top: 1px solid #cad8cc; }
+.member-grants small { width: 100%; font-size: .8rem; color: var(--body); }
+.member-grants strong.member-active { color: #136142; margin: 0; }
+.member-grants strong.member-wait { color: var(--warning); margin: 0; }
+.member-dialog .member-grants { margin-bottom: 1rem; }
+.member-dialog .button + p { margin-top: 1rem; }
+.access-notice .member-grants { display: flex; flex-wrap: wrap; column-gap: 2rem; }
+.access-notice .member-grants li { display: block; padding: 0 0 .35rem; border: 0; }
+.access-notice .member-grants strong { display: inline-block; padding-left: .55rem; }
+.access-notice .member-grants small { display: block; }
+.selection-bar .warning { flex: 1 1 18rem; }
+@media (max-width: 620px) {
+  .access-notice .member-grants strong { display: block; padding-left: 0; }
+  .member-dialog .member-grants li { display: grid; }
+}

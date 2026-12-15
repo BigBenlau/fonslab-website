@@ -1,4 +1,4 @@
-"""Publish a height-, day- or hour-partitioned ZIP for one Atlas dataset."""
+"""Publish a height- or hour-partitioned ZIP for one Atlas dataset."""
 
 import argparse
 import fcntl
@@ -61,19 +61,19 @@ def validate(meta):
     require(meta["kind"] in KINDS[meta["dataset"]], "來源類型與資料集不符")
     require(isinstance(meta["scope"], str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", meta["scope"]), "scope 須使用小寫英文、數字或連字號")
     if snapshot:
+        # Block height identifies an ABCI snapshot. The verified block time lets the
+        # catalog group multiple distinct snapshots into the same UTC hour.
         stamp = meta["snapshotTimeUtc"]
         require(meta["scope"] == "mainnet" and isinstance(stamp, str)
                 and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z", stamp),
                 "ABCI State 須提供主網區塊的實際 snapshotTimeUtc")
         utc(stamp[:19] + "Z")  # Validate calendar fields without truncating the stored timestamp.
     else:
+        # Both networks use [start, end) UTC hours. A record exactly at end belongs
+        # to the next file, including when the boundary is midnight.
         start, end = utc(meta["startUtc"]), utc(meta["endUtc"])
-        if meta["network"] == "ethereum":
-            require(start.time() == datetime.min.time() and end - start == timedelta(days=1),
-                    "Ethereum 分區須為完整 UTC 日，從 00:00 到次日 00:00")
-        else:
-            require(start.minute == start.second == 0 and end - start == timedelta(hours=1),
-                    "HyperCore 事件分區須為一個 UTC 整點小時")
+        require(start.minute == start.second == 0 and end - start == timedelta(hours=1),
+                "分區須為一個 UTC 整點小時")
     require(positive_integer(meta["expectedRecords"]), "預期筆數無效")
     require(all(nonempty(meta[k]) for k in ("source", "schemaVersion", "timeConvention")), "來源、格式版本與時間約定必須填寫")
     if "expectedSha256" in meta:
@@ -127,13 +127,12 @@ def read_json(path):
 def data_filename(meta):
     if meta["dataset"] == "abci-state":
         return f"hypercore-abci-state-mainnet-{meta['snapshotHeight']}.zip"
-    day = meta["startUtc"][:10]
+    # Validation guarantees an exact UTC hour. Keep this filename suffix in sync
+    # with the browser’s release validation in lib/catalog.ts.
+    stamp = meta["startUtc"][:13] + "Z"
     if meta["network"] == "ethereum":
-        stem = f"ethereum-mainnet-{meta['dataset']}-{day}"
-    else:
-        hour = meta["startUtc"][11:13]
-        stem = f"hypercore-{meta['dataset']}-{meta['scope']}-{day}T{hour}Z"
-    return f"{stem}.zip"
+        return f"ethereum-mainnet-{meta['dataset']}-{stamp}.zip"
+    return f"hypercore-{meta['dataset']}-{meta['scope']}-{stamp}.zip"
 
 
 def check_batch(row, dataset, bounds, previous, complete):
@@ -190,8 +189,8 @@ def check_partition(row, meta, index):
             if isinstance(stamp, str):
                 stamp = int(stamp, 16 if stamp.startswith("0x") else 10)
             require(positive_integer(stamp) and stamp < 253402300800, "無效的區塊時間")
-            date = datetime.fromtimestamp(stamp, timezone.utc).date().isoformat()
-            require(date == meta["startUtc"][:10], "區塊時間超出 UTC 日")
+            instant = datetime.fromtimestamp(stamp, timezone.utc)
+            require(instant.strftime("%Y-%m-%dT%H") == meta["startUtc"][:13], "區塊時間超出 UTC 小時")
         elif meta["dataset"] == "transactions":
             require(nonempty(row.get("hash")) and "logs" not in row, "交易須有 hash，且不可混入收據")
         elif meta["dataset"] == "receipts":
@@ -360,6 +359,12 @@ def publish(store, path, meta):
                 elif entry["startUtc"] == info["startUtc"] and entry["endUtc"] == info["endUtc"]:
                     current = entry
                 else:
+                    # Replacing a legacy daily ZIP with a single hourly ZIP would drop the
+                    # other 23 hours. Rebuild those partitions separately before switching catalogs.
+                    if (info["network"] == "ethereum" and entry["startUtc"] < info["endUtc"]
+                            and info["startUtc"] < entry["endUtc"]
+                            and utc(entry["endUtc"]) - utc(entry["startUtc"]) == timedelta(days=1)):
+                        raise ValueError("舊版 Ethereum 日檔與此小時重疊，請在獨立儲存目錄重建小時檔並核對清單。")
                     require(not (entry["startUtc"] < info["endUtc"] and info["startUtc"] < entry["endUtc"]), "同一資料集與市場已有重疊時段")
                     others.append(entry)
 

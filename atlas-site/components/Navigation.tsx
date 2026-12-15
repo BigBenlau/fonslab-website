@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useAccess } from "./Account";
 import { usePathname } from "next/navigation";
-import { Check, ChevronDown, Globe2, Menu, X } from "lucide-react";
+import { Check, ChevronDown, Globe2, Menu, UserRound, X } from "lucide-react";
 import { basePath, labels, localeCodes, locales, type Locale } from "@/lib/i18n";
 
 export function Wordmark() {
@@ -18,6 +19,7 @@ export function FooterGuideLink({ locale }: { locale: Locale }) {
 }
 
 export function Navigation({ locale }: { locale: Locale }) {
+  const access = useAccess();
   const [open, setOpen] = useState(false);
   const [suffix, setSuffix] = useState("");
   const bar = useRef<HTMLElement>(null);
@@ -71,6 +73,9 @@ export function Navigation({ locale }: { locale: Locale }) {
           </details>
           <Link href={root + "about/"} onClick={close}>{t.about}</Link>
           <Link className="nav-action" href={root + "data/"} onClick={close}>{t.downloads}</Link>
+          <button className="nav-member" aria-haspopup="dialog" onClick={() => { close(); access.open(); }}>
+            <UserRound size={16} aria-hidden="true"/>{access.user ? t.member : t.signIn}
+          </button>
         </nav>
         <details className="language-switch" onToggle={({ currentTarget }) => {
           if (currentTarget.open) {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Copy, Download } from "lucide-react";
+import { AccessNotice, useAccess } from "./Account";
 import { newestFirst } from "@/lib/catalog";
 import { archiveBaseUrl, catalogUrl } from "@/lib/archive";
 import datasets from "@/lib/datasets.json";
@@ -40,21 +41,26 @@ function Command({ command, locale }: { command: string; locale: Locale }) {
 
 function Terminal({ releases, locale }: { releases: Release[]; locale: Locale }) {
   const t = labels(locale);
+  const { canDownload } = useAccess();
   const [choice, setChoice] = useState("");
+  // Offer one complete release per network, dataset and market. The public
+  // catalog still lists other networks and releases with known gaps.
   const latest = new Map<string, Release>();
   for (const r of releases) {
-    if (r.format !== "zip" || r.coverage !== "complete" || r.gaps.length) continue;
+    if (!canDownload(r.network) || r.format !== "zip" || r.coverage !== "complete" || r.gaps.length) continue;
     const key = [r.network, r.dataset, r.scope].join("/");
     const previous = latest.get(key);
     if (!previous || newestFirst(r, previous) < 0) latest.set(key, r);
   }
   const file = latest.get(choice);
   const url = file ? new URL(archiveBaseUrl + file.path + "/" + file.fileName, window.location.href).href : "ZIP_URL";
-  const command = "curl --fail --location --retry 3 --output atlas.zip '" + url.replaceAll("'", "%27") + "'";
+  const command = "curl --fail --retry 3 -H \"Authorization: Bearer $ATLAS_TOKEN\" --output atlas.zip '" + url.replaceAll("'", "%27") + "'";
   return (
     <section id="terminal">
       <h2>{t.guideShell}</h2>
       <p>{t.guideCurl}</p>
+      <Command command="read -rs ATLAS_TOKEN" locale={locale}/>
+      <p>{t.guideWindows}</p>
       {latest.size > 0 && <>
         <p>{t.guideLive}</p>
         <label className="guide-picker">{t.guideLatest}
@@ -116,7 +122,7 @@ function GuideBody({ locale }: { locale: Locale }) {
               : <p className="guide-status" role="status">{releases === null ? t.loading : releases.length ? t.guideChooseHint : t.guideWaiting}</p>}
             {(["ethereum", "hypercore"] as const).map((network) => (
               <div className="guide-group" key={network}>
-                <h3>{networkNames[network]} <span>{network === "ethereum" ? t.guideDaily : t.hyperCadence}</span></h3>
+                <h3>{networkNames[network]} <span>{network === "ethereum" ? t.guideHourly : t.hyperCadence}</span></h3>
                 <ul>
                   {datasets.filter((d) => d.network === network).map((d) => (
                     <li key={d.id}>
@@ -139,8 +145,9 @@ function GuideBody({ locale }: { locale: Locale }) {
           </section>
           <section id="browser">
             <h2>{t.guideBrowser}</h2>
+            <AccessNotice t={t}/>
             <ol className="guide-steps">
-              {[[t.guidePick, t.guidePickText], [t.guideInspect, t.guideInspectText], [t.guideSave, t.guideSaveText]].map(([title, text]) =>
+              {[[t.guidePaid, t.guidePaidText], [t.guidePick, t.guidePickText], [t.guideInspect, t.guideInspectText], [t.guideSave, t.guideSaveText]].map(([title, text]) =>
                 <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
             </ol>
             <p>{t.guideMulti}</p>

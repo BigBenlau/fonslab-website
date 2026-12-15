@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const read = (path) => readFileSync(path, "utf8");
+// Only release metadata belongs on the public static host, even with an empty catalog.
+function checkPublicArchive(directory) {
+  const entries = readdirSync(directory, { withFileTypes: true });
+  assert(entries.length === 1 && entries[0].name === "catalog.json" && entries[0].isFile(),
+    "Only catalog.json may be deployed in " + directory + ". Keep paid files in private storage.");
+}
+checkPublicArchive("public/archive");
 const copy = JSON.parse(read("lib/copy.json"));
 const locales = JSON.parse(read("lib/locales.json"));
 const datasets = JSON.parse(read("lib/datasets.json"));
@@ -11,7 +18,7 @@ const concepts = [
   "Order Status", "Node Fills by Block", "node_fills_by_block", "[user, fill]", "Transaction Receipts",
   "SHA-256", "UTC", "JSONL", "ZIP", "DEFLATE", "UTF-8", ".rmp", "compute-l4-snapshots",
   "block_number", "snapshotHeight", "raw_book_diff", "update.origSz", "update.newSz",
-  "transactionIndex", "blockHash", "snapshotTimeUtc", "publishedAt", "manifest.json", "DeFi",
+  "transactionIndex", "blockHash", "snapshotTimeUtc", "publishedAt", "manifest.json", "DeFi", "curl", "ATLAS_TOKEN",
 ];
 
 function checkPair(key, pair) {
@@ -31,6 +38,9 @@ for (const d of datasets) {
   const id = d.network + "-" + d.id;
   assert(!ids.has(id), "Duplicate dataset " + id);
   ids.add(id);
+  if (d.id !== "abci-state") {
+    assert(d.storage.zh.includes("UTC 小時") && d.storage.en.includes("UTC hour"), "Expected hourly partition on " + id);
+  }
   assert(d.schema.length && d.example, id + " needs fields and a labelled example");
   for (const row of d.schema) {
     assert(row.field && row.type);
@@ -42,6 +52,7 @@ for (const d of datasets) {
 }
 
 if (process.argv.includes("--built")) {
+  checkPublicArchive("out/archive");
   const output = (prefix, route) => read(join("out", prefix, route, "index.html")).replaceAll("&amp;", "&");
   const languages = Object.values(locales);
   assert.equal(locales.en.path, "/");
@@ -84,6 +95,7 @@ if (process.argv.includes("--built")) {
       }
       assert(page.includes('<html lang="' + lang + '"'), "Unexpected HTML language " + lang);
       const header = page.match(/<nav id="main-nav"[\s\S]*?<\/nav>/)?.[0] ?? "";
+      assert(header.includes('class="nav-member"') && header.includes(copy.signIn[language]), "Missing sign in on " + route);
       assert.equal(header.match(/<a /g)?.length, 7, "Unexpected navigation size " + route);
       assert(header.includes('href="/' + prefix + 'about/"'), "Missing About page link " + route);
       const menu = page.match(/<details class="language-switch"[\s\S]*?<\/details>/)?.[0] ?? "";

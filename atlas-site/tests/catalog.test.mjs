@@ -8,8 +8,8 @@ import { replayHours } from "../lib/replay.ts";
 const datasets = JSON.parse(readFileSync(new URL("../lib/datasets.json", import.meta.url), "utf8"));
 const parse = (...releases) => parseCatalog({ formatVersion: 1, releases }, datasets);
 const files = (...releases) => parse(...releases).releases;
-const select = (list, filters, state = true, hourly = false) =>
-  filterFiles(list, new URLSearchParams(filters), state, hourly);
+const select = (list, filters, state = true) =>
+  filterFiles(list, new URLSearchParams(filters), state);
 const common = {
   network: "hypercore", scope: "mainnet", records: 1, bytes: 123, sha256: "a".repeat(64),
   source: "Synthetic test only", timeConvention: "UTC", schemaVersion: "fixture",
@@ -81,8 +81,8 @@ test("precise nearest at or before includes the boundary and never infers a lega
 function timed(network, startUtc, endUtc) {
   const eth = network === "ethereum";
   const [dataset, scope] = eth ? ["blocks","mainnet"] : ["raw-book-diffs","perp-btc"];
-  const stem = eth ? "ethereum-mainnet-blocks-" + startUtc.slice(0,10)
-    : "hypercore-raw-book-diffs-perp-btc-" + startUtc.slice(0,13) + "Z";
+  const stem = (eth ? "ethereum-mainnet-blocks-" : "hypercore-raw-book-diffs-perp-btc-")
+    + startUtc.slice(0,13) + "Z";
   return { ...common, network, dataset, scope, startUtc, endUtc, kind: "native",
     blockRange: eth ? undefined : { firstBlock: 1, lastBlock: 1 },
     chain: eth ? { chainId: 1, firstBlock: 1, lastBlock: 1, finalizedHeight: 2, finalizedHash: "0x" + "f".repeat(64) } : undefined,
@@ -90,24 +90,43 @@ function timed(network, startUtc, endUtc) {
     fileName: stem + ".zip", memberName: stem + ".jsonl" };
 }
 
-test("Ethereum UTC days, HyperCore event hours, inclusive calendar dates and half-open windows", () => {
-  const day = timed("ethereum","2026-11-30T00:00:00Z","2026-12-01T00:00:00Z");
-  const hour = timed("hypercore","2026-12-01T00:00:00Z","2026-12-01T01:00:00Z");
-  const list = files(day, hour);
-  assert.deepEqual(select(list,{day:"2026-12-01"},false).matches,[hour]);
-  assert.deepEqual(select(list,{day:"2026-11-30", through:"2026-12-01"},false).matches,[hour,day]);
-  assert.deepEqual(select([hour,b],{hour:"00"},false,true).matches,[hour]);
+test("both networks share UTC hours, including midnight and multi-day filters", () => {
+  const late = timed("ethereum","2026-11-30T23:00:00Z","2026-12-01T00:00:00Z");
+  const eth = timed("ethereum","2026-12-01T00:00:00Z","2026-12-01T01:00:00Z");
+  const hyper = timed("hypercore",eth.startUtc,eth.endUtc);
+  const next = timed("ethereum","2026-12-01T23:00:00Z","2026-12-02T00:00:00Z");
+  const list = files(late, eth, hyper, next);
+  assert.deepEqual(select(list,{day:"2026-12-01"},false).matches,[next,eth,hyper]);
+  assert.deepEqual(select(list,{day:"2026-12-01",hour:"00"},false).matches,[eth,hyper]);
+  assert.deepEqual(select(list,{day:"2026-11-30",through:"2026-12-01",hour:"23"},false).matches,[next,late]);
+  assert.deepEqual(select(files(a,b,c,eth,legacy),{hour:"09"},false).matches,[b,a]);
   assert(select(list,{day:"2026-12-01",through:"2026-11-30"},false).invalidRange);
-  assert.throws(() => parse(timed("ethereum",hour.startUtc,hour.endUtc)));
-  assert.throws(() => parse(timed("hypercore",day.startUtc,day.endUtc)));
+  for (const hour of ["9","24","09:00"]) assert(select(list,{hour},false).invalidRange);
+});
+
+test("each UTC hour has its own file and only that hour is selectable", () => {
+  for (const network of ["ethereum","hypercore"]) {
+    const iso = i => new Date(Date.UTC(2026,11,1,i)).toISOString().replace(".000Z","Z");
+    const list = files(...Array.from({length:24}, (_,i) => timed(network,iso(i),iso(i+1))));
+    assert.equal(new Set(list.map(r => r.fileName)).size,24);
+    assert.equal(select(list,{day:"2026-12-01"},false).matches.length,24);
+    assert.deepEqual(select(list,{hour:"09"},false).matches,[timed(network,iso(9),iso(10))]);
+    assert.throws(() => parse(timed(network, iso(0), iso(24))));
+    assert.throws(() => parse(timed(network, iso(0), iso(2))));
+    assert.throws(() => parse(timed(network,"2026-12-01T09:10:00Z","2026-12-01T10:10:00Z")));
+    assert.throws(() => parse(timed(network, iso(0), "2026-12-01T01:00:00.000000001Z")));
+    const {fileName, memberName} = list[0];
+    assert.throws(() => parse({...list[0], fileName:"wrong-" + fileName, memberName:"wrong-" + memberName}));
+    assert.throws(() => parse({...list[1],fileName,memberName}));
+  }
 });
 
 test("known gaps remain visible, malformed or out-of-window gaps do not pass", () => {
   const hour = timed("hypercore","2026-12-01T09:00:00Z","2026-12-01T10:00:00Z");
   const gap = {startUtc:"2026-12-01T09:58:00Z",endUtc:hour.endUtc,reason:"Missing source blocks"};
   const partial = {...hour, coverage:"partial", gaps:[gap]};
-  assert.deepEqual(select(files(partial),{coverage:"partial"},false,true).matches,[partial]);
-  assert.deepEqual(select(files(partial),{coverage:"complete"},false,true).matches,[]);
+  assert.deepEqual(select(files(partial),{coverage:"partial"},false).matches,[partial]);
+  assert.deepEqual(select(files(partial),{coverage:"complete"},false).matches,[]);
   assert.throws(() => parse({...hour,gaps:[gap]}));
   assert.throws(() => parse({...partial,gaps:[gap,gap]}));
   assert.throws(() => parse({...partial,gaps:[{...gap,endUtc:"2026-12-01T10:01:00Z"}]}));

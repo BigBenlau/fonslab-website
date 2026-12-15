@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, Download, Copy, Check } from "lucide-react";
+import { ChevronDown, Copy, Check } from "lucide-react";
+import { AccessNotice, DownloadButton, useAccess } from "./Account";
 import { archiveBaseUrl } from "@/lib/archive";
 import { useCatalog, type Release } from "@/lib/useCatalog";
 import { recordTime, timeKey } from "@/lib/catalog";
@@ -24,7 +25,6 @@ function base(r: Release) { return archiveBaseUrl + r.path + "/"; }
 function href(r: Release) { return base(r) + (r.fileName ?? "data.ndjson.gz"); }
 function filename(r: Release) { return r.fileName ?? r.path.replaceAll("/", "-") + ".ndjson.gz"; }
 function absolute(r: Release) { return new URL(href(r), window.location.href).href; }
-function fileType(r: Release) { return r.format === "zip" ? "ZIP" : r.format === "rmp" ? "RMP" : "NDJSON.gz"; }
 
 function CopyText({ label, value, t }: { label: string; value: () => string; t: Labels }) {
   const [manual, setManual] = useState(false);
@@ -66,6 +66,7 @@ export function Availability({ locale, dataset }: { locale: Locale; dataset: Dat
 }
 
 function PackageDetails({ r, t }: { r: Release; t: Labels }) {
+  const { canDownload } = useAccess();
   const range = r.chain ?? r.blockRange;
   const method = { native: t.native, extracted: t.extracted, snapshot: t.snapshot }[r.kind];
   return <div className="package-detail">
@@ -84,14 +85,20 @@ function PackageDetails({ r, t }: { r: Release; t: Labels }) {
       {r.gaps.map(g => <div className="warning" key={g.startUtc}><dt>{t.gap}</dt><dd>{displayTime(g.startUtc)} – {displayTime(g.endUtc)} · {g.reason}</dd></div>)}
     </dl>
     <div className="package-tools">
-      <a className="text-link" href={base(r) + "manifest.json"}>{t.manifest}</a>
-      <CopyText label={t.copyUrl} value={() => absolute(r)} t={t}/>
+      <DownloadButton t={t} r={r} manifest/>
+      {canDownload(r.network) && <CopyText label={t.copyUrl} value={() => absolute(r)} t={t}/>}
       <CopyText label={t.copyHash} value={() => r.sha256} t={t}/>
     </div>
   </div>;
 }
 
 function Selection({ files, t, clear }: { files: Release[]; t: Labels; clear: () => void }) {
+  const { canDownload, user, open } = useAccess();
+  // Selections survive filter changes and can span both networks. Check every
+  // selected file so exporting never silently drops a restricted part of a selection.
+  const paid = files.every(r => canDownload(r.network));
+  // Export stable resource URLs and checksums for citation. Temporary credentials
+  // stay out of the JSON file and copied command text.
   function exportList() {
     const data = { provider: "Atlas Finance AI", exportedAt: new Date().toISOString(), files: files.map(r => ({
       ...r, fileName: filename(r), url: absolute(r), manifestUrl: new URL("manifest.json", absolute(r)).href,
@@ -104,10 +111,15 @@ function Selection({ files, t, clear }: { files: Release[]; t: Labels; clear: ()
   }
   return <div className="selection-bar">
     <strong>{t.selection} {files.length} · {size(files.reduce((sum,r) => sum + r.bytes, 0))}</strong>
-    <button className="button secondary" onClick={exportList}>{t.citationList}</button>
-    <CopyText t={t} label={t.copyUrls} value={() => files.map(absolute).join("\n")}/>
-    <CopyText t={t} label={t.copyCommands} value={() => files.map(r =>
-      "curl --fail --location --retry 3 --output '" + filename(r) + "' '" + absolute(r).replaceAll("'", "%27") + "'").join("\n")}/>
+    {paid ? <>
+      <button className="button secondary" onClick={exportList}>{t.citationList}</button>
+      <CopyText t={t} label={t.copyUrls} value={() => files.map(absolute).join("\n")}/>
+      <CopyText t={t} label={t.copyCommands} value={() => files.map(r =>
+        "curl --fail --retry 3 -H \"Authorization: Bearer $ATLAS_TOKEN\" --output '" + filename(r) + "' '" + absolute(r).replaceAll("'", "%27") + "'").join("\n")}/>
+    </> : <>
+      {user && <span className="warning">{t.memberSelection}</span>}
+      <button className="button secondary" onClick={open}>{user ? t.memberDownload : t.signIn}</button>
+    </>}
     <button className="text-link" onClick={clear}>{t.resetSelection}</button>
   </div>;
 }
@@ -130,7 +142,7 @@ function FileRow({ r, t, locale, snapshot, checked, toggle }: {
       <td>{snapshot ? "RMP" : <span className={r.gaps.length ? "quality partial" : "quality"}>{r.gaps.length ? t.partial : t.complete}</span>}</td>
       <td><button className="text-link expand-file" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         {t.openDetails}<ChevronDown size={15}/></button></td>
-      <td><a className="button primary" download={filename(r)} href={href(r)}><Download size={15}/>{t.download} {fileType(r)}</a></td>
+      <td><DownloadButton r={r} t={t}/></td>
     </tr>
     {expanded && <tr className="detail-row"><td colSpan={7}><PackageDetails r={r} t={t}/></td></tr>}
   </tbody>;
@@ -147,7 +159,6 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
   const dataset = fixed?.id ?? series.find(d => d.id === query.get("dataset"))?.id ?? "";
   const section = network || series.find(d => d.id === dataset)?.network;
   const snapshot = dataset === "abci-state";
-  const hourly = section === "hypercore" && !snapshot;
   const { releases, invalid, error, retry } = useCatalog();
   const [limit, setLimit] = useState(20);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -163,10 +174,12 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
   }
   const reset = () => update(Object.fromEntries(keys.map(k => [k, ""])));
   const changeSeries = (changes: Record<string, string>) =>
-    update({ scope: "", coverage: "", day: "", through: "", hour: "", height: "", at: "", since: "", until: "", ...changes });
+    update({ scope: "", coverage: "", height: "", at: "", since: "", until: "", ...changes });
+  const changeWindow = (key: "day" | "through" | "hour", next: string) =>
+    update({ height: "", at: "", since: "", until: "", [key]: next });
   const files = (releases ?? []).filter(r => (!network || r.network === network) && (!dataset || r.dataset === dataset));
   const scopes = Array.from(new Set(files.map(r => r.scope))).sort();
-  const { matches, invalidRange } = filterFiles(files, query, snapshot, hourly);
+  const { matches, invalidRange } = filterFiles(files, query, snapshot);
   const all = matches.length > 0 && matches.every(r => selected.has(r.path));
   const picked = (releases ?? []).filter(r => selected.has(r.path));
   function select(rows: Release[], checked: boolean) {
@@ -179,6 +192,7 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
     <button className="button secondary" onClick={retry}>{t.retry}</button></div>;
   if (!releases) return <p className="catalog-state" role="status">{t.loading}</p>;
   return <section className="archive" aria-label={t.downloads}>
+    <AccessNotice t={t} network={section}/>
     {invalid > 0 && <p className="notice warning" role="alert">{t.invalidEntries.replace("{count}", String(invalid))}</p>}
     {!releases.length ? <div className="catalog-state" role="status">
       <h3>{t.empty}</h3><p>{t.emptyBody}</p>
@@ -200,7 +214,13 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
         {!snapshot && <label>{t.bounds}<select name="coverage" value={value("coverage")} onChange={e => update({ coverage: e.target.value })}>
           <option value="">{t.allCoverage}</option><option value="complete">{t.complete}</option><option value="partial">{t.partial}</option>
         </select></label>}
-        {snapshot ? <>
+        <label>{t.fromDate}<input type="date" name="day" value={value("day")} onChange={e => changeWindow("day", e.currentTarget.value)}/></label>
+        <label>{t.throughDate}<input type="date" name="through" value={value("through")} onChange={e => changeWindow("through", e.currentTarget.value)}/></label>
+        <label>{t.hour}<select name="hour" value={value("hour")} onChange={e => changeWindow("hour", e.target.value)}>
+          <option value="">{t.allHours}</option>
+          {Array.from({length:24}, (_, i) => String(i).padStart(2, "0")).map(h => <option key={h} value={h}>{h}:00</option>)}
+        </select></label>
+        {snapshot && <>
           <label>{t.snapshotHeight}<input name="height" inputMode="numeric" value={value("height")}
             onChange={e => update({ height:e.target.value.replace(/\D/g, ""), at:"", day:"", through:"", hour:"", since:"", until:"" })}/></label>
           {(["since", "until", "at"] as const).map(k => <label key={k}>
@@ -208,13 +228,6 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
             <input type="datetime-local" name={k} step="1" value={value(k)}
               onChange={e => update({ day:"", through:"", hour:"", height:"", ...(k === "at" ? {since:"",until:""} : {at:""}), [k]:e.currentTarget.value })}/>
           </label>)}
-        </> : <>
-          <label>{t.fromDate}<input type="date" name="day" value={value("day")} onChange={e => update({ day:e.currentTarget.value })}/></label>
-          <label>{t.throughDate}<input type="date" name="through" value={value("through")} onChange={e => update({ through:e.currentTarget.value })}/></label>
-          {hourly && <label>{t.hour}<select name="hour" value={value("hour")} onChange={e => update({hour:e.target.value})}>
-            <option value="">{t.allHours}</option>
-            {Array.from({length:24}, (_, i) => String(i).padStart(2, "0")).map(h => <option key={h} value={h}>{h}:00</option>)}
-          </select></label>}
         </>}
         <button type="button" className="text-link" onClick={reset}>{t.clear}</button>
       </div>
