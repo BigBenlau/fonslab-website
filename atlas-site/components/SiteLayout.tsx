@@ -1,3 +1,5 @@
+import { publicOrigin, preview } from "@/lib/site";
+import { SupportLinks } from "./SupportLinks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FooterGuideLink, Navigation, Wordmark } from "./Navigation";
@@ -22,15 +24,18 @@ export function pageMetadata(locale: Locale, page: "home" | "about" | "docs" | "
 }
 
 export function localizedMetadata(locale: Locale, suffix: string, title: string, description: string): Metadata {
+  const canonical = publicOrigin + basePath(locale) + suffix;
   return {
-    openGraph: { title, description, type: "website", locale: locale === "zh" ? "zh_TW" : "en_US" },
+    robots: preview ? {index:false, follow:false} : undefined,
+    openGraph: { title, description, url:canonical, siteName:"Atlas Finance AI", type: "website", locale: locale === "zh" ? "zh_TW" : "en_US" },
     title,
     description,
     icons: { icon: "/favicon.svg" },
     alternates: {
+      canonical,
       languages: {
-        ...Object.fromEntries(Object.values(locales).map(({ lang, path }) => [lang, path + suffix])),
-        "x-default": basePath("en") + suffix,
+        ...Object.fromEntries(Object.values(locales).map(({ lang, path }) => [lang, publicOrigin + path + suffix])),
+        "x-default": publicOrigin + basePath("en") + suffix,
       },
     },
   };
@@ -54,6 +59,7 @@ export function SiteLayout({ locale, children }: { locale: Locale; children: Rea
             <Link href={root + "docs/"}>{t.docs}</Link>
             <FooterGuideLink locale={locale} />
             <Link href={root + "about/"}>{t.about}</Link>
+            <SupportLinks t={t}/>
           </div>
         </footer>
       </body>

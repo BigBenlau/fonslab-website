@@ -60,8 +60,8 @@
     "en": "for institutional research."
   },
   "lead": {
-    "zh": "金融研究需要具備可追溯性、可核驗性及可重現性的資料基礎。Atlas Finance AI 為金融機構與研究團隊建設鏈上資料基礎設施，專注於 Ethereum 主網及 Hyperliquid HyperCore 的歷史原始紀錄。",
-    "en": "Financial research depends on data that can be traced, verified and reproduced. Atlas Finance AI develops infrastructure for financial institutions and research teams to work with historical on-chain records from Ethereum Mainnet and Hyperliquid HyperCore."
+    "zh": "Atlas Finance AI 為金融機構與研究團隊整理 Ethereum 主網及 Hyperliquid HyperCore 歷史原始紀錄。一般資料按 UTC 小時分檔，ABCI State 快照按區塊高度查找。",
+    "en": "Atlas Finance AI prepares historical Ethereum Mainnet and Hyperliquid HyperCore records for institutions and research teams. Explore hourly UTC archives and ABCI State snapshots by block height."
   },
   "browse": {
     "zh": "查看下載目錄",
@@ -204,12 +204,12 @@
     "en": "Replay each block"
   },
   "apply": {
-    "zh": "申請使用",
-    "en": "Request access"
+    "zh": "從 H + 1 起按 block_number 和各檔案的 events 順序處理。以市場及 oid 配對 Order Status 與 Raw Book Diffs，用狀態補齊訂單屬性，依變動新增、調整或移除掛單。各檔案的事件索引彼此獨立。",
+    "en": "Start at H + 1. Process block_number in order and preserve the events array order within each stream. Match Order Status to Raw Book Diffs by market and oid. Enrich the order from its status and apply inserts, updates or removals from the diffs. Event positions are local to each stream."
   },
   "verify": {
-    "zh": "驗證電郵",
-    "en": "Verify email"
+    "zh": "驗證重播結果",
+    "en": "Verify the replay"
   },
   "reconcile": {
     "zh": "用 Node Fills by Block 核對帳戶成交。同一次撮合可有多筆回報，更新掛單時只按 Raw Book Diffs 調整剩餘量。將重播結果與下一份 ABCI State 匯出的 L4 快照逐單比對。價格、數量或排隊順序不符，或發現缺塊時，請從可信快照重新開始。",
@@ -468,8 +468,8 @@
     "en": "Select a partition"
   },
   "guidePickText": {
-    "zh": "兩個網路都以 UTC 整點劃分時段。選 09:00 會列出 09:00 起至 10:00 前的檔案。只填開始日期會列出當日所有已上架的小時檔。若選了多天和指定小時，則列出起訖日期內每天的該小時。ABCI State 另可按高度查找，或選取不晚於指定時間的最近快照。",
-    "en": "Both networks use UTC hours. Select 09:00 for files from 09:00 up to but excluding 10:00. A start date alone lists all available hours that day. With a date range, the selected hour applies to each day, including both dates. You can also find ABCI State by height or choose the latest snapshot at or before a given time."
+    "zh": "預設列出各分區最新月份。選擇連續 UTC 時段時，會列出與時段相交的每小時檔案，截止時間不含在內。亦可選擇日期與每天的指定小時。ABCI State 可按高度或指定時間之前的最近快照查找。",
+    "en": "The default view shows the latest available month per partition. Use a continuous UTC interval to find hourly files overlapping it, excluding the end time. You can also choose a recurring hour across dates. Find ABCI State by height or the latest snapshot at or before a time."
   },
   "guideInspect": {
     "zh": "確認檔案涵蓋範圍",
@@ -1496,7 +1496,63 @@
     "en": "Catalog updated"
   },
   "latestBoundary": {
-    "zh": "最近的資料時間界線",
-    "en": "Latest data boundary"
+    "zh": "最新資料時間",
+    "en": "Latest data time"
+  },
+  "applyAccess": {
+    "zh": "申請使用",
+    "en": "Request access"
+  },
+  "verifyEmail": {
+    "zh": "驗證電郵",
+    "en": "Verify email"
+  },
+  "institutional": {
+    "zh": "機構使用",
+    "en": "Institutional access"
+  },
+  "accessTitle": {
+    "zh": "如何申請資料使用權",
+    "en": "How to request data access"
+  },
+  "institutionText": {
+    "zh": "先查閱資料集的涵蓋範圍、缺口和欄位。使用機構電郵建立帳號，完成信箱驗證後，便可按 Ethereum 或 HyperCore 分別申請已上架資料。",
+    "en": "Review coverage, gaps and field definitions first. Register with your institutional email and verify your address, then request access to published Ethereum or HyperCore data separately."
+  },
+  "scopeTerms": {
+    "zh": "Atlas 會透過註冊電郵跟進。付款前，請確認獲授權的使用者、研究期間、內部共享範圍與到期日。需要協助或回報缺檔時，請在同一封郵件中提供資料集名稱、分區與 UTC 時段。",
+    "en": "Atlas follows up by email. Before payment, confirm eligible users, historical coverage, internal sharing and expiry. For support or missing files, reply with the dataset, partition and UTC window."
+  },
+  "contact": {
+    "zh": "聯絡 Atlas",
+    "en": "Contact Atlas"
+  },
+  "privacyLink": {
+    "zh": "隱私說明",
+    "en": "Privacy notice"
+  },
+  "termsLink": {
+    "zh": "使用條款",
+    "en": "Terms of use"
+  },
+  "fileChecks": {
+    "zh": "打包檢查",
+    "en": "Packaging checks"
+  },
+  "packageValidation": {
+    "zh": "打包工具檢查紀錄結構與分區邊界。發佈時會核對已備齊的完整檔案之間的高度及可用的關聯摘要。各檔的實際檢查項目記錄於 manifest.json。",
+    "en": "The packager checks record structure and partition boundaries. Publication compares block ranges and available join digests where matching complete files exist. See manifest.json for checks on each file."
+  },
+  "snapshotValidation": {
+    "zh": "打包工具核對 .rmp 原檔的 SHA-256、區塊高度與 UTC 欄位格式。快照時間及內容須另由節點核實。",
+    "en": "The packager checks the .rmp SHA-256, block height and UTC field format. Snapshot time and contents require independent node verification."
+  },
+  "sourceReview": {
+    "zh": "來源核實",
+    "en": "Source verification"
+  },
+  "sourceReviewText": {
+    "zh": "原始節點及最終確認紀錄須在站外核實。SHA-256 可用來比對檔案位元組，研究者仍須覆核時段連續性和事件關聯。",
+    "en": "Source nodes and finality records require separate verification. SHA-256 checks file bytes. Researchers should also verify continuity and event relationships."
   }
 }

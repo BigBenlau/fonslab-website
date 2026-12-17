@@ -72,3 +72,28 @@ export function selectedParts(groups: Inventory[], query: URLSearchParams, fixed
     path:["indexes",g.network,g.dataset,g.scope,part.month+".json"].join("/"), ...part,
   })));
 }
+
+// A saved selection contains only public paths and hashes. Map it back to
+// validated monthly parts, never to URLs supplied by session storage.
+export function retainedParts(groups: Inventory[], paths: string[]) {
+  const wanted = new Set<string>();
+  const bySeries = new Map(groups.map(g => [[g.network,g.dataset,g.scope].join("/"),g]));
+  for (const path of paths) {
+    if (typeof path !== "string") continue;
+    const [network,dataset,scope,partition] = path.split("/");
+    const id = [network,dataset,scope].join("/");
+    const g = bySeries.get(id);
+    if (!g || !partition) continue;
+    if (dataset === "abci-state") {
+      for (const m of g.months) {
+        if (m.month === "legacy" || (+partition >= m.low! && +partition <= m.high!)) wanted.add(m.sha256);
+      }
+    } else {
+      const month = g.months.find(p => p.month === partition.slice(0,7));
+      if (month) wanted.add(month.sha256);
+    }
+  }
+  return groups.flatMap(g => g.months.filter(p => wanted.has(p.sha256)).map(part => ({
+    path:["indexes",g.network,g.dataset,g.scope,part.month+".json"].join("/"), ...part,
+  })));
+}

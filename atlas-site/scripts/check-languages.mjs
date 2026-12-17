@@ -56,6 +56,12 @@ for (const d of datasets) {
 
 if (process.argv.includes("--built")) {
   checkPublicArchive("out/archive");
+  const origin = (process.env.ATLAS_PUBLIC_ORIGIN?.trim() || "https://atlas-finance-nine-delta.vercel.app").replace(/\/$/, "");
+  const sitemap = read("out/sitemap.xml");
+  const robots = read("out/robots.txt");
+  const preview = ["preview", "development"].includes(process.env.VERCEL_ENV);
+  assert(preview ? robots.includes("Disallow: /") : robots.includes(origin + "/sitemap.xml"));
+  assert.equal(sitemap.match(/<loc>/g)?.length, Object.keys(locales).length * (5 + datasets.length));
   const output = (prefix, route) => read(join("out", prefix, route, "index.html")).replaceAll("&amp;", "&");
   const languages = Object.values(locales);
   assert.equal(locales.en.path, "/");
@@ -111,13 +117,22 @@ if (process.argv.includes("--built")) {
         const link = options.find((a) => a.includes('hrefLang="' + option.lang + '"'));
         assert(link?.includes(href) && menu.includes(option.name), "Wrong language destination on " + lang + route);
         assert.equal(link.includes('aria-current="page"'), option.lang === lang);
-        assert(page.includes('hrefLang="' + option.lang + '" ' + href), "Wrong language metadata on " + route);
+        const full = 'href="' + origin + option.path + route + '"';
+        assert(page.includes('hrefLang="' + option.lang + '" ' + full), "Wrong language metadata on " + route);
       }
-      assert(page.includes('hrefLang="x-default" href="/' + route + '"'), "Wrong default language on " + route);
+      const canonical = origin + path + route;
+      assert(page.includes('rel="canonical" href="' + canonical + '"'), "Invalid canonical " + route);
+      assert(sitemap.includes("<loc>" + canonical + "</loc>"), canonical);
+      if (preview) assert(page.includes("noindex"), "Preview is indexable");
+      assert(page.includes('hrefLang="x-default" href="' + origin + "/" + route + '"'), "Wrong default language on " + route);
     }
     for (const page of [home, about]) {
       assert(page.includes(copy.wangName[language]), "Missing investigator name on " + lang);
     }
+    assert(home.indexOf('id="catalog"') < home.indexOf('id="challenge"'));
+    assert(about.includes('id="access"') && about.includes(copy.accessTitle[language]));
+    assert(copy.apply[language].includes("block_number") && copy.apply[language] !== copy.applyAccess[language]);
+    assert(copy.verify[language] !== copy.verifyEmail[language]);
     assert(home.includes('id="about"') && home.includes('id="catalog"'), "Missing original homepage anchors");
     for (const [page, title, description] of [[home, copy.siteTitle, copy.description], [about, copy.about, copy.aboutMeta]]) {
       assert(page.includes("<title>" + title[language]), "Missing title " + lang);

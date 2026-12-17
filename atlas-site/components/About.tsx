@@ -1,3 +1,4 @@
+import { SupportLinks } from "./SupportLinks";
 import { Audience } from "./Audience";
 import Image from "next/image";
 import Link from "next/link";
@@ -59,6 +60,14 @@ export function About({ locale }: { locale: Locale }) {
           {regions.map(([title, text]) => (
             <div key={title}><h3>{title}</h3><p>{text}</p></div>
           ))}
+        </div>
+      </section>
+      <section className="wrap section split-section institutional-access" id="access">
+        <div><p className="eyebrow">{t.institutional}</p><h2>{t.accessTitle}</h2></div>
+        <div>
+          <p>{t.institutionText}</p><p>{t.scopeTerms}</p>
+          <Link href={root + "guide/#browser"} className="text-link">{t.guidePaid}<ArrowUpRight size={16}/></Link>
+          <SupportLinks t={t}/>
         </div>
       </section>
       <section className="developer-band" id="scope">

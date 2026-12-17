@@ -188,3 +188,14 @@ test("summary validates samples and limits requests to relevant months and prior
   assert.deepEqual(chooseMonths(group,new URLSearchParams({since:"2026-11-30T23:12",until:"2026-12-01T00:00"})),[nov]);
   assert.deepEqual(selectedParts([group],new URLSearchParams({network:"ethereum"})),[]);
 });
+
+import { retainedParts } from "../lib/inventory.ts";
+test("a cross-filter selection can reload only validated months for saved heights and hours", () => {
+  const part = {month:"2026-12",low:a.snapshotHeight,high:b.snapshotHeight,sha256:"1".repeat(64)};
+  const eth = timed("ethereum","2026-11-30T23:00:00Z","2026-12-01T00:00:00Z");
+  const groups = [{...a,months:[part]},{...eth,months:[{month:"2026-11",sha256:"2".repeat(64)}]}];
+  const selected = retainedParts(groups,[a.path,eth.path,a.path,"../bad","https://other.test"]);
+  assert.deepEqual(selected.map(p=>p.path),[
+    "indexes/hypercore/abci-state/mainnet/2026-12.json","indexes/ethereum/blocks/mainnet/2026-11.json"
+  ]);
+});

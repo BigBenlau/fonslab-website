@@ -69,7 +69,8 @@ export function DatasetPage({ locale, route }: { locale: Locale; route: Route })
         <Suspense fallback={<p>{t.loading}</p>}><DownloadCatalog locale={locale} fixed={d}/></Suspense>
       </section>
       <div className="detail-pair">
-        <section id="checks"><h2>{t.checks}</h2><p>{d.check[locale]}</p>
+        <section id="checks"><h2>{t.checks}</h2><p>{snapshot ? t.snapshotValidation : t.packageValidation}</p>
+          <p><strong>{t.check}</strong></p><p>{d.check[locale]}</p>
           <Link className="text-link" href={root + (eth ? "guide/#ethereum-check" : "docs/#replay")}>
             {eth ? t.ethTutorial : t.l4Tutorial}<ArrowRight size={16}/></Link>
         </section>

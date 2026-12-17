@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { SupportLinks } from "./SupportLinks";
 import { CheckCircle2, Download, LockKeyhole, X } from "lucide-react";
 import { archiveBaseUrl } from "@/lib/archive";
 import { labels, networkNames, type Labels, type Locale } from "@/lib/i18n";
@@ -282,7 +283,7 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
           }}>
             <p>{t.verifyIntro}</p>
             <label>{t.verificationCode}<input name="code" required autoComplete="one-time-code" autoCapitalize="off" maxLength={64}/></label>
-            <button className="button primary" disabled={busy}>{t.verify}</button>
+            <button className="button primary" disabled={busy}>{t.verifyEmail}</button>
             <button type="button" className="text-link" disabled={busy} onClick={() => void act("request-code", {email: user.email, purpose: "verify"})}>{t.sendCode}</button>
           </form>}
           {!available.length && !anyPaid && <p>{t.memberUnavailable}</p>}
@@ -290,7 +291,7 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
             <p>{t.requestIntro}</p>
             {available.map(n => user.access[n].status === "pending" || canDownload(n) ? null :
               <button key={n} className="button secondary request-access" disabled={busy} onClick={() => void act("apply", {network:n})}>
-                {t.apply} · {networkNames[n]}
+                {t.applyAccess} · {networkNames[n]}
               </button>)}
           </>}
           {available.some(n => user.access[n].status === "pending") && <p>{t.memberPendingText}</p>}
@@ -309,6 +310,7 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
             <button className="text-link" disabled={busy} onClick={() => void act("logout")}>{t.signOut}</button>
           </div>
         </>}
+      <SupportLinks t={t}/>
       {!offline && error && <div className="warning" role="alert"><p>{t[error]}</p>
         {error === "memberChanged" && <button className="text-link" onClick={() => window.location.reload()}>{t.retry}</button>}
       </div>}

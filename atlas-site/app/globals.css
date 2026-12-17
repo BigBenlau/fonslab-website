@@ -42,6 +42,10 @@ html {
   scroll-padding-top: 96px;
 }
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -50,6 +54,7 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
 }
+body > main { flex: 1 0 auto; min-width: 0; }
 a {
   color: inherit;
   text-decoration: none;
@@ -1170,4 +1175,48 @@ button.text-link { background: transparent; border: none; padding: 0; }
 @media (max-width: 400px) {
   #quality .method-grid { grid-template-columns: 1fr; }
   .hero-copy .eyebrow::before { width: 18px; }
+}
+
+/* Keep the original architectural photos and editorial scale. The catalog
+   follows the infrastructure strip, ahead of the research narrative. */
+#challenge { border-bottom: 1px solid var(--line); }
+#challenge, #research, .coverage-band .section { padding-block: clamp(3.2rem,6vw,5.7rem); }
+.network-files span:not(.warning) { color: var(--muted); }
+.network-files .warning { width:100%; }
+.institutional-access { border-top:1px solid var(--line); }
+.institutional-access p + p { margin-top:.9rem; }
+.institutional-access .text-link { margin-top:1.2rem; }
+.support-links { display:flex; gap:.5rem 1.25rem; flex-wrap:wrap; font-size:.9rem; }
+.support-links .text-link { min-height:44px; }
+.footer .support-links a { color:inherit; }
+.workspace-page .page-intro { padding-block:clamp(1.7rem,3.3vw,3rem) 1.75rem; }
+.workspace-page .page-intro h1 { margin-block:.65rem; font-size:clamp(2rem,4vw,3.5rem); }
+.workspace-page .page-intro > p:last-child { font-size:1.06rem; max-width:58em; line-height:1.65; }
+.workspace-page .access-notice { margin-bottom:1rem; }
+.archive .archive-filters { padding:1rem 1.15rem; gap:.85rem 1rem; }
+.archive-options input { min-width:0; max-width:100%; }
+.archive .text-link:focus-visible, .filter-toggle:focus-visible, .archive input:focus-visible { outline:2px solid var(--deep); outline-offset:3px; }
+@media(max-width:960px) {
+  .workspace-page .page-intro {padding-block:1.65rem 1rem;}
+  .workspace-page .page-intro > p:last-child { font-size:.96rem; line-height:1.55; }
+  .archive .archive-filters {padding:.75rem .9rem; gap:.55rem .85rem;}
+  .index-note > span { flex:1 1 12rem; }
+  .archive .index-note {align-items:center;}
+  .archive .index-note .text-link {font-size:.85rem;}
+  .member-dialog .member-actions {align-items:center;}
+  .member-dialog .member-actions .text-link {text-align:left;}
+}
+@media(max-width:650px) {
+  .hero {padding-block:2.1rem 2rem; gap:1.5rem;}
+  .hero .actions {margin-top:1.3rem; gap:.7rem 1rem;}
+  .hero .button { padding-inline:1.12rem; }
+  .hero .lead {font-size:1.03rem;line-height:1.58;}
+  .home-availability {margin-top:.7rem; font-size:.85rem;}
+  .overview-band {padding-block:1rem 1.35rem; gap:1rem 0;}
+  .overview-band dd {margin-top:.33rem;}
+  .section, .editorial-section {padding-block:3.05rem;}
+  .coverage-band .section {padding-block:2.55rem;}
+  .docs .page-intro {padding-block:2.2rem 1.5rem;}
+  .docs-nav {gap:.42rem;}
+  .docs-nav a {line-height:1.5; padding-block:.3rem;}
 }

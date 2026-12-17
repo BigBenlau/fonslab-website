@@ -3,13 +3,14 @@
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 import { archiveBaseUrl, catalogUrl } from "./archive";
 import { parseCatalog, type Release } from "./catalog";
-import { parseSummary, selectedParts, type Inventory } from "./inventory";
+import { useAccess } from "@/components/Account";
+import { parseSummary, selectedParts, retainedParts, type Inventory } from "./inventory";
 import datasets from "./datasets.json";
 
 export type { Release } from "./catalog";
 type CatalogState = {
   releases: Release[] | null; invalid: number; error: boolean; loading: boolean;
-  groups?: Inventory[]; updated?: string; total: number;
+  pool?: Release[]; groups?: Inventory[]; updated?: string; total: number;
 };
 const empty: CatalogState = { releases: null, invalid: 0, error: false, loading: false, total:0 };
 const Catalog = createContext<(CatalogState & { retry: () => void }) | null>(null);
@@ -18,6 +19,8 @@ type Target = {network:string; id:string};
 export function CatalogProvider({ children, browse=false, fixed }: {
   children: ReactNode; browse?: boolean; fixed?: Target;
 }) {
+  const { user } = useAccess();
+  const account = browse ? user?.accountId : undefined;
   const [state, setState] = useState(empty);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -42,7 +45,15 @@ export function CatalogProvider({ children, browse=false, fixed }: {
         return;
       }
       const query = new URLSearchParams(window.location.search);
-      const parts = selectedParts(groups,query,fixed);
+      const visible = selectedParts(groups,query,fixed);
+      let saved: string[] = [];
+      try {
+        if (account) saved = Array.from(new Map<string,string>(JSON.parse(
+          sessionStorage.getItem("atlas-selection:"+account) ?? "[]")).keys());
+      } catch { /* Continue without browser persistence. */ }
+      const requested = new Map(visible.map(p => [p.sha256,p]));
+      for (const part of retainedParts(groups,saved)) requested.set(part.sha256, part);
+      const parts = [...requested.values()];
       const next = new Map<string, Release[]>();
       if (parts.some(p => !current.has(p.sha256))) setState(s => ({...s, loading:true}));
       try {
@@ -68,7 +79,9 @@ export function CatalogProvider({ children, browse=false, fixed }: {
         if (version !== generation || controller.signal.aborted) return;
         const result = parseCatalog({formatVersion:1, releases:[...next.values()].flat()}, datasets);
         current = next;
-        setState({...common, releases:result.releases, invalid:invalid+result.invalid});
+        const paths = new Set(visible.flatMap(part => next.get(part.sha256)!.map(row => row.path)));
+        setState({...common, pool:result.releases, releases:result.releases.filter(r=>paths.has(r.path)),
+          invalid:invalid+result.invalid});
       } catch {
         if (version === generation && !controller.signal.aborted) setState({...empty,error:true});
       }
@@ -102,7 +115,7 @@ export function CatalogProvider({ children, browse=false, fixed }: {
       window.removeEventListener("atlas-filters", onChange);
       window.removeEventListener("popstate", onChange);
     };
-  }, [attempt, browse, fixed]);
+  }, [attempt, browse, fixed, account]);
   function retry() {
     setState(empty);
     setAttempt(n => n + 1);

@@ -68,6 +68,8 @@ export function Handbook({ locale }: { locale: Locale }) {
             <dl className="docs-details">
               <div><dt>{t.formatTitle}</dt><dd>{t.formatText}</dd></div>
               <div><dt>{t.bounds}</dt><dd>{t.boundsText}</dd></div>
+              <div><dt>{t.fileChecks}</dt><dd>{t.packageValidation}</dd></div>
+              <div><dt>{t.sourceReview}</dt><dd>{t.sourceReviewText}</dd></div>
               <div><dt>{t.integrity}</dt><dd>{t.integrityText}</dd></div>
             </dl>
           </section>

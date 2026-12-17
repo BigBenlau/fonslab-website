@@ -316,3 +316,21 @@ find outputs/archive-demo/published -name '*.zip' -exec unzip -l {} \;
 先更新自建服務，再在打包主機用既有資料目錄執行一次 `python3 scripts/archive.py reindex --store "$ATLAS_STORE"`。不改 ZIP、網址或校驗碼。日後每次 publish 都同步維護摘要、變動月份的 JSON 和完整目錄。清單和索引只可放公開資料。若清單較舊且沒有 summary.json，網站在收到 404 後回讀原有 catalog.json。
 
 首頁與指南只讀 summary.json。目錄預設讀每個分區最近有資料的月份，指定 UTC 時段後只取相交月份。快照可由高度或指定時刻決定月份，沒有精確時間的舊資料放在 legacy.json。使用「更新目錄」可重新核對。分月檔的 SHA-256 必須與摘要相符，跨批次、檔案不完整或逾時均顯示重試提示。公開 JSON 支援條件式重新驗證。若由其他主機同步，不要改寫 JSON 空白或換行。
+
+### 雙語搜尋、機構聯絡及瀏覽器驗收
+
+網站含 26 個中英文頁面，正式建置同時產生 sitemap.xml 和 robots.txt。搜尋結果網址預設使用 https://atlas-finance-nine-delta.vercel.app。若正式入口更改，請在建置環境設置 `ATLAS_PUBLIC_ORIGIN` 為不含路徑的 HTTPS 來源。每頁使用自身 canonical、英文及繁中絕對替代網址和英文 x-default。預覽環境禁止索引。網址規則參考 [Google 多語網站指引](https://developers.google.com/search/docs/specialty/international/localized-versions)。
+
+正式支援頁、使用條款及隱私說明確認後，可分別設定 `NEXT_PUBLIC_SUPPORT_URL`、`NEXT_PUBLIC_TERMS_URL` 及 `NEXT_PUBLIC_PRIVACY_URL`。只接受公開 HTTPS 網址。未設定的連結保持隱藏。授權範圍由機構與 Atlas 另行確認，網站不自動扣款。
+
+在本機以沒有正式網站或資料主機設定的環境建置。下列額外測試需要 Playwright、瀏覽器套件和本機回環連接埠。測試帳號、驗證碼與合成 ZIP 僅存在於測試目錄。每個引擎會核對 26 頁、6 種寬度、語言切換、申請、管理員核帳、下載校驗與撤銷。
+
+```sh
+npm run build
+ATLAS_TEST_HTTP=1 npm test
+python3 -m pip install playwright
+python3 -m playwright install chromium webkit firefox
+python3 tests/browser_smoke.py --engine chromium --axe
+python3 tests/browser_smoke.py --engine webkit
+python3 tests/browser_smoke.py --engine firefox
+```

@@ -43,25 +43,30 @@ export function Navigation({ locale }: { locale: Locale }) {
         if (!menu.contains(event.target as Node)) menu.removeAttribute("open");
       });
     }
+    // A pointer click on a WebKit button may leave focus on the body.
+    // Listen at the document so Escape also dismisses a touch-opened menu.
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      const expanded = header.querySelector("details[open]");
+      if (expanded) {
+        expanded.removeAttribute("open");
+        expanded.querySelector("summary")?.focus();
+      } else if (header.querySelector(".nav-links.open")) {
+        close();
+        header.querySelector<HTMLButtonElement>(".nav-toggle")?.focus();
+      }
+    }
+    document.addEventListener("keydown", escape);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
+      document.removeEventListener("keydown", escape);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
   }, []);
   return (
-    <header className="topbar" ref={bar} onKeyDown={event => {
-      if (event.key !== "Escape") return;
-      const expanded = event.currentTarget.querySelector("details[open]");
-      if (expanded) {
-        expanded.removeAttribute("open");
-        expanded.querySelector("summary")?.focus();
-      } else if (open) {
-        close();
-        event.currentTarget.querySelector<HTMLButtonElement>(".nav-toggle")?.focus();
-      }
-    }}>
+    <header className="topbar" ref={bar}>
       <div className="wrap nav-in">
         <Link className="brand-link" href={root} aria-label={t.home} onClick={close}><Wordmark /></Link>
         <nav id="main-nav" aria-label={t.navigation} className={open ? "nav-links open" : "nav-links"}>
@@ -104,7 +109,12 @@ export function Navigation({ locale }: { locale: Locale }) {
           })}</ul>
         </details>
         <button className="nav-toggle" aria-label={open ? t.toggleClose : t.toggleOpen}
-          aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
+          aria-expanded={open} aria-controls="main-nav" onClick={event => {
+            setOpen(!open);
+            if (!open && event.detail === 0) {
+              requestAnimationFrame(() => bar.current?.querySelector<HTMLAnchorElement>("#main-nav a")?.focus());
+            }
+          }}>
           {open ? <X /> : <Menu />}
         </button>
       </div>

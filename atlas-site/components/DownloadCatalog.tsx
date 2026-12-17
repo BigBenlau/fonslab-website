@@ -194,7 +194,7 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
   const dataset = fixed?.id ?? series.find(d => d.id === query.get("dataset"))?.id ?? "";
   const section = network || series.find(d => d.id === dataset)?.network;
   const snapshot = dataset === "abci-state";
-  const { releases, invalid, error, retry, groups, total, loading, updated } = useCatalog();
+  const { releases, invalid, error, retry, groups, total, loading, updated, pool } = useCatalog();
   const [limit, setLimit] = useState(20);
   const { canDownload, user } = useAccess();
   const [expandedFilters, setExpandedFilters] = useState(false);
@@ -248,7 +248,7 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
   const visible = matches.slice(0,limit).filter(r => canDownload(r.network));
   const checked = (r: Release) => selected.get(r.path) === r.sha256 && canDownload(r.network);
   const all = eligible.length > 0 && eligible.every(checked);
-  const picked = (releases ?? []).filter(checked);
+  const picked = (pool ?? releases ?? []).filter(checked);
   function select(rows: Release[], checked: boolean) {
     const next = new Map(selected);
     rows.forEach(r => { if (checked) next.set(r.path, r.sha256); else next.delete(r.path); });
@@ -320,7 +320,7 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
       {snapshot && files.some(r => !r.snapshotTimeUtc) && <p className="notice">{t.legacyHint}</p>}
       {!loading && !invalidRange && <CoverageReport files={files} t={t} query={query} windows={windows}/>}
       {!loading && picked.length !== selected.size && <p className="notice warning" role="status">{t.selectionStale} <button className="text-link" onClick={() => save(new Map())}>{t.resetSelection}</button></p>}
-      {!loading && picked.length > 0 && <Selection t={t} files={picked} clear={() => save(new Map())}/>}
+      {!loading && picked.length === selected.size && picked.length > 0 && <Selection t={t} files={picked} clear={() => save(new Map())}/>}
       {loading ? <p role="status">{t.loading}</p> : !matches.length ? <div className="catalog-state" role="status">
         {!(inventory ?? files).length && (network || dataset) ? <>
           <h3>{t.guideUnavailable}</h3><p>{dataset ? t.unpublished : t.statusNone}</p>

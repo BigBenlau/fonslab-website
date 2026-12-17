@@ -39,11 +39,6 @@ export function Home({ locale }: { locale: Locale }) {
           <dl className="wrap overview-band">{facts.map(([key, value]) =>
             <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
         </section>
-        <section className="wrap section split-section" id="challenge">
-          <div><p className="eyebrow">{t.challenge}</p><h2>{t.challengeTitle}</h2></div>
-          <div className="challenge-list">{challenges.map(([title, text]) =>
-            <div key={title}><h3>{title}</h3><p>{text}</p></div>)}</div>
-        </section>
         <section id="catalog" className="coverage-band">
           <div className="wrap section">
             <p className="eyebrow">{t.catalogLabel}</p><h2>{t.catalog}</h2>
@@ -51,6 +46,11 @@ export function Home({ locale }: { locale: Locale }) {
           </div>
         </section>
       </CatalogProvider>
+      <section className="wrap section split-section" id="challenge">
+        <div><p className="eyebrow">{t.challenge}</p><h2>{t.challengeTitle}</h2></div>
+        <div className="challenge-list">{challenges.map(([title, text]) =>
+          <div key={title}><h3>{title}</h3><p>{text}</p></div>)}</div>
+      </section>
       <section className="wrap section" id="research">
         <h2>{t.research}</h2>
         <div className="editorial-columns">{applications.map(([area, question, body, path, action]) =>
