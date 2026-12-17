@@ -6,8 +6,18 @@
 
 以下指令在資料伺服器的 `atlas-site/` 執行，使用與服務相同的虛擬環境及 `ATLAS_DB`。網頁沒有管理員或自助開通介面。以下地址、識別碼、收款編號與時間僅示範格式。
 
-1. 使用者按「登入 → 建立帳號」，在「我的帳號」取得識別碼，透過已約定的渠道提供識別碼、註冊電郵和購買網路。
-2. 管理員獨立核實付款人、款項、訂單範圍和有效期，再用 `status` 核對帳號。電郵是登入識別，尚未透過驗證信證明所有權。不可單憑電郵、截圖或用戶自報已付款開通。
+1. 使用者建立帳號後，管理員在資料主機執行以下指令。註冊產生 verify 待辦，忘記密碼則產生 reset 待辦。只把驗證碼寄到指令輸出的註冊地址，不接受代收地址。請勿記錄終端輸出或把驗證碼放在網址。每次發碼會使同用途舊碼失效，有效期 30 分鐘。使用者在「我的帳號」完成驗證，或在「忘記密碼」完成重設。重設會登出所有裝置，撤銷既有票證。參考 [OWASP 帳號復原](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)。
+
+```sh
+python -m access init
+python -m access requests
+python -m access issue-code researcher@example.org --purpose verify
+# 僅處理已申請重設的帳號時執行
+python -m access issue-code researcher@example.org --purpose reset
+```
+
+   使用者驗證後可按已有上架資料的網路申請，管理員用 requests 查看待辦，透過註冊電郵跟進。申請本身不授權。請在收款前確認機構或個人使用、可否轉發、歷史範圍及期限。新收款登記需要已驗證信箱，既有有效權限保持不變。共用服務帳戶請為各操作員設定 ATLAS_OPERATOR。撤銷可用 --reason 記錄原因。
+2. 管理員獨立核實付款人、款項、訂單範圍和有效期，再用 `status` 核對帳號。用戶須先以驗證碼證明電郵所有權。不可單憑電郵、截圖或用戶自報已付款開通。
 3. 根據已核實的收款紀錄執行對應指令。使用者更新帳號狀態即可看到兩個網路的權限及 UTC 到期時間。
 
 ```sh
@@ -34,7 +44,7 @@ python -m access revoke 0123456789abcdef --network ethereum
 - `--until` 使用 UTC，**不包含**該時刻。首次登記須在未來。如確定不設期限，才改用 `--no-expiry`。同一網路如有多筆有效紀錄，以最晚期限為準，含不設期限的紀錄則持續有效。
 - `--reference` 使用不含支付憑證的唯一收款或明細編號。相同內容重跑只登記一次。已登記的編號不可轉給另一帳號、追加網路或修改有效期。續期使用新的已核實收款編號。
 - 撤銷會停用該網路所有現行授權及已發出的相關權杖，另一網路照常使用。每次新下載及續傳都重新核對。已傳出的資料無法收回，既有傳輸不會被中途切斷。
-- 如未設定付款說明網址，使用者須透過與 Atlas 約定的渠道聯絡。這一版沒有線上收款、電郵驗證、密碼重設郵件或自動續費。
+- 未設定付款說明網址時，管理員按申請紀錄聯絡用戶。本版不自動寄信、線上收款或續費。
 
 ## 本機預覽與測試
 
@@ -122,7 +132,7 @@ Vercel 的 Root Directory 使用 `atlas-site`。在 Production 環境設定以�
 | `NEXT_PUBLIC_ARCHIVE_BASE_URL` | `https://data.example.org/archive/` | 同一主機的清單與受保護下載路徑 |
 | `NEXT_PUBLIC_PAYMENT_URL` | 選填，公開的 HTTPS 付款說明網址 | 設定後顯示「付款說明」，不會自動開通任何網路 |
 
-[vercel.ts](../vercel.ts) 使用 [Vercel 動態設定](https://vercel.com/docs/project-configuration/vercel-ts) 和 [外部轉寫](https://vercel.com/docs/rewrites)，保留靜態匯出，僅代理六個 `/access/` 帳號端點。瀏覽器向網站同源登入，資料庫只在自建伺服器。若未指定帳號服務，網站不會轉送密碼。網站與檔案站之間不要將 Referrer-Policy 改為 no-referrer，否則瀏覽器表單可能缺少有效的 Origin。
+[vercel.ts](../vercel.ts) 使用 [Vercel 動態設定](https://vercel.com/docs/project-configuration/vercel-ts) 和 [外部轉寫](https://vercel.com/docs/rewrites)，保留靜態匯出，僅代理十個 `/access/` 帳號端點。瀏覽器向網站同源登入，資料庫只在自建伺服器。若未指定帳號服務，網站不會轉送密碼。網站與檔案站之間不要將 Referrer-Policy 改為 no-referrer，否則瀏覽器表單可能缺少有效的 Origin。
 
 - 密碼使用 Argon2id 雜湊。正式登入使用 Secure、HttpOnly、SameSite=Lax 的同源 Cookie，期限 12 小時。每次下載核對目前權限，參見 [OWASP 密碼保存](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) 與 [授權檢查](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)。
 - 瀏覽器取得有效 60 秒的單次檔案票證，再用 POST 直接向自建資料站領取檔案。票證綁定工作階段、網路、檔案和清單校驗碼。大檔案不經 Vercel。

@@ -99,3 +99,8 @@ body:has(.member-dialog[open]) { overflow: hidden; }
   .access-notice .member-grants strong { display: block; padding-left: 0; }
   .member-dialog .member-grants li { display: grid; }
 }
+.member-dialog .member-message, .verification { padding: .9rem; background: var(--mist); color: var(--forest); }
+.verification { margin-block: 1rem; }
+.member-dialog .text-link { min-height: 44px; }
+.member-dialog .request-access { margin-bottom: .8rem; width: 100%; white-space: normal; line-height: 1.4; }
+.member-dialog .button + .member-small, .member-dialog form + .member-small { margin-top: 1rem; }

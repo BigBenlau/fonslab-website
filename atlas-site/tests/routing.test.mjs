@@ -12,7 +12,7 @@ test("Vercel proxies only account requests to an explicitly configured archive o
   assert.deepEqual(first.config.rewrites, []);
   process.env.ATLAS_ACCESS_ORIGIN = service;
   const { config } = await import("../vercel.ts?configured");
-  const routes = ["session", "login", "register", "logout", "ticket", "cli"].map(name => "/access/" + name);
+  const routes = ["session", "login", "register", "logout", "ticket", "cli", "apply", "request-code", "verify", "reset"].map(name => "/access/" + name);
   assert.deepEqual(config.rewrites.map(r => r.source).sort(), routes.sort());
   for (const rule of config.rewrites) assert.equal(rule.destination, service + rule.source);
   process.env.ATLAS_ACCESS_ORIGIN = "https://other.example.test";

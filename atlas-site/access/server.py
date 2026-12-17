@@ -17,7 +17,7 @@ from werkzeug.exceptions import HTTPException
 
 from scripts.archive import SERIES, data_filename, read_catalog, utc
 from .store import (archive_path, cleanup, connect, database_path, digest, initialize, iso,
-                    profile, throttle)
+                    profile, throttle, enqueue, verify_code, NETWORKS)
 
 SESSION_SECONDS = 12 * 3600
 CLI_SECONDS = 15 * 60
@@ -40,6 +40,19 @@ def release_index(published, file_identity):
         if isinstance(row, dict) and isinstance(row.get("path"), str):
             index[row["path"]] = {k: row[k] for k in fields if k in row}
     return index
+
+
+def catalog_networks(published):
+    """Resolve inventory from the private catalog, independent of browser selections."""
+    path = published / "catalog.json"
+    try:
+        if path.is_symlink():
+            return []
+        stat = path.stat()
+        index = release_index(published, (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+        return sorted({r["network"] for r in index.values() if (r.get("network"), r.get("dataset")) in SERIES})
+    except (ValueError, OSError):
+        return []
 
 
 def released_file(published, resource, expected=None):
@@ -154,6 +167,9 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
             abort(401)
         return profile(db, account, now)
 
+    def member(db, session, now):
+        return dict(current(db, session, now), available=catalog_networks(published))
+
     # A CLI token can cover several paid networks. A browser ticket is restricted
     # to the network in its file path, which released_file checks against the catalog.
     def allowed(db, session, now, resource=None):
@@ -200,6 +216,7 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
                 account = secrets.token_hex(8)
                 try:
                     db.execute("INSERT INTO accounts VALUES(?,?,?,?)", (account, email, hashed, now))
+                    enqueue(db, account, "verify", now)
                 except sqlite3.IntegrityError:
                     return jsonify(error="registration"), 409
             else:
@@ -209,13 +226,18 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
                     return jsonify(error="credentials"), 401
                 if not row:
                     abort(401)
+                # Do not create a session from a password verified before a concurrent reset.
+                db.execute("BEGIN IMMEDIATE")
                 account = row["id"]
+                if not db.execute("SELECT 1 FROM accounts WHERE id=? AND password_hash=?",
+                                  (account, row["password_hash"])).fetchone():
+                    abort(401)
             # Rotate the session on login. Cascading deletes also invalidate passes
             # issued to the previous session in this browser.
             db.execute("DELETE FROM sessions WHERE digest=?", (session_id(),))
             raw = secrets.token_urlsafe(32)
             db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest(raw), account, now + SESSION_SECONDS))
-            result = jsonify(user=current(db, digest(raw), now))
+            result = jsonify(user=member(db, digest(raw), now))
             result.set_cookie(cookie, raw, max_age=SESSION_SECONDS, httponly=True, secure=secure,
                               samesite="Lax", path="/")
             return result
@@ -225,7 +247,67 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
         if not request.cookies.get(cookie):
             return jsonify(user=None)
         with connect(database) as db:
-            return jsonify(user=current(db, session_id(), int(time.time())))
+            return jsonify(user=member(db, session_id(), int(time.time())))
+
+    @app.post("/access/apply")
+    def apply():
+        network = body("network")["network"]
+        if network not in NETWORKS or network not in catalog_networks(published):
+            return jsonify(error="unlisted"), 400
+        with connect(database) as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time.time())
+            user = current(db, session_id(), now)
+            if not user["verified"] or user["access"][network]["status"] == "active":
+                abort(403)
+            # An application creates a queue item only. Payment stays CLI-only.
+            enqueue(db, user["accountId"], network, now)
+            return jsonify(user=member(db, session_id(), now))
+
+    @app.post("/access/request-code")
+    @app.post("/access/verify")
+    @app.post("/access/reset")
+    def mailbox():
+        action = request.path.rstrip("/").split("/")[-1]
+        fields = body(*{"request-code": ("email", "purpose"), "verify": ("email", "code"),
+                        "reset": ("email", "code", "password")}[action])
+        email = fields["email"].strip().lower()
+        purpose = fields.get("purpose", action)
+        if not EMAIL.fullmatch(email) or len(email) > 254 or purpose not in ("verify", "reset"):
+            abort(400)
+        now = int(time.time())
+        with connect(database) as db:
+            cleanup(db, now)
+            ip = request.remote_addr or "unknown"
+            if os.getenv("ATLAS_TRUST_PROXY") == "1":
+                ip = request.headers.get("X-Real-IP") or ip
+            if throttle(db, "mail-ip:" + ip, 100, now) or throttle(db, "mail:" + email, 12, now):
+                return jsonify(error="limited"), 429
+        # Separate transaction so invalid submissions still count toward both limits.
+        with connect(database) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT id FROM accounts WHERE email=?", (email,)).fetchone()
+            user = current(db, session_id(), now) if purpose == "verify" else None
+            if user and (email != user["email"] or user["verified"]):
+                abort(403)
+            if action == "request-code":
+                if row:
+                    enqueue(db, row["id"], purpose, now)
+                # Do not disclose whether a reset address is registered.
+                return jsonify(user=member(db, session_id(), now) if user else None)
+            code = fields["code"].strip()
+            if not row or not code.isascii() or not verify_code(db, row["id"], purpose, code, int(time.time())):
+                return jsonify(error="code"), 400
+            if purpose == "reset":
+                password = fields["password"]
+                if not 15 <= len(password) <= 128 or any(0xD800 <= ord(c) <= 0xDFFF for c in password):
+                    abort(400)
+                db.execute("UPDATE accounts SET password_hash=? WHERE id=?", (PASSWORDS.hash(password), row["id"]))
+                db.execute("DELETE FROM codes WHERE account=?", (row["id"],))
+                # Session deletion cascades to every outstanding download ticket and CLI pass.
+                db.execute("DELETE FROM sessions WHERE account=?", (row["id"],))
+                return jsonify(user=None)
+            return jsonify(user=member(db, session_id(), now))
 
     @app.post("/access/logout")
     def logout():

@@ -4,13 +4,17 @@ from argparse import ArgumentParser
 from datetime import datetime, timezone
 import time
 
-from .store import NETWORKS, archive_path, confirm_payment, connect, database_path, initialize, iso, profile, revoke
+from .store import NETWORKS, archive_path, confirm_payment, connect, database_path, initialize, iso, profile, revoke, issue_code
 
 
 def main():
     parser = ArgumentParser(description="Atlas private archive accounts")
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("init")
+    commands.add_parser("requests")
+    issue = commands.add_parser("issue-code")
+    issue.add_argument("email")
+    issue.add_argument("--purpose", choices=("verify", "reset"), required=True)
     show = commands.add_parser("status")
     show.add_argument("email")
     confirm = commands.add_parser("confirm-payment")
@@ -24,6 +28,7 @@ def main():
     validity.add_argument("--no-expiry", action="store_true")
     disable = commands.add_parser("revoke")
     disable.add_argument("account")
+    disable.add_argument("--reason", default="manual revocation")
     for command in (confirm, disable):
         command.add_argument("--network", choices=(*NETWORKS, "both"), required=True)
     args = parser.parse_args()
@@ -36,11 +41,20 @@ def main():
         parser.error("Run python -m access init first")
     try:
         with connect(path) as db:
-            if args.action == "status":
+            if args.action == "requests":
+                for row in db.execute("SELECT * FROM requests JOIN accounts ON account=id ORDER BY requested_at"):
+                    print(iso(row["requested_at"]), row["task"], row["id"], row["email"])
+            elif args.action == "issue-code":
+                secret = issue_code(db, args.email, args.purpose)
+                db.commit()
+                print("Send only to", args.email, "within 30 minutes:", secret)
+            elif args.action == "status":
                 row = db.execute("SELECT id,email FROM accounts WHERE email=?", (args.email.strip().lower(),)).fetchone()
                 if not row:
                     parser.error("Account not found")
                 print(profile(db, row, int(time.time())))
+                for event in db.execute("SELECT * FROM activity WHERE account=? ORDER BY at", (row["id"],)):
+                    print(iso(event["at"]), event["actor"], event["action"], event["detail"])
                 for p in db.execute("SELECT * FROM payments WHERE account=? ORDER BY confirmed_at DESC", (row["id"],)):
                     print(p["network"], p["reference"], "confirmed", iso(p["confirmed_at"]), "until", iso(p["expires_at"]),
                           "revoked", iso(p["revoked_at"]))
@@ -52,7 +66,7 @@ def main():
                 changed = confirm_payment(db, args.account, args.email, args.reference, args.network, expires)
                 print("Payment recorded" if changed else "Already recorded", args.account, args.network)
             elif args.action == "revoke":
-                revoke(db, args.account, args.network)
+                revoke(db, args.account, args.network, args.reason)
                 print("Revoked download access", args.account, args.network)
     except ValueError as exc:
         parser.error(str(exc))

@@ -21,7 +21,7 @@ export const config = {
     { source: "/(.*)", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
     { source: "/access/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
   ],
-  rewrites: service ? ["session", "register", "login", "logout", "ticket", "cli"].map(action => ({
+  rewrites: service ? ["session", "register", "login", "logout", "ticket", "cli", "apply", "request-code", "verify", "reset"].map(action => ({
     source: "/access/" + action,
     destination: service + "/access/" + action,
   })) : [],

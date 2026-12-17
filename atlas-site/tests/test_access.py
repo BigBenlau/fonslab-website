@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from access.server import create_app, CLI_SECONDS, SESSION_SECONDS, TICKET_SECONDS
-from access.store import connect, confirm_payment, digest, initialize, revoke
+from access.store import connect, confirm_payment, digest, initialize, revoke, issue_code
 from scripts import archive
 
 ORIGIN = "https://atlas.test"
@@ -42,9 +42,51 @@ class PaidDownloads(unittest.TestCase):
         response = self.post("register", CREDENTIALS)
         self.assertEqual(response.status_code, 200)
         user = response.json["user"]
-        self.assertEqual(user["access"]["ethereum"]["status"], "pending")
+        self.assertEqual(user["access"]["ethereum"]["status"], "inactive")
         self.account = user["accountId"]
+        with connect(self.db) as db:
+            code = issue_code(db, user["email"], "verify")
+        verified = self.post("verify", {"email": user["email"], "code": code})
+        self.assertTrue(verified.json["user"]["verified"])
         return response
+
+    def test_mailbox_and_request_are_distinct_from_payment(self):
+        user = self.post("register", CREDENTIALS).json["user"]
+        self.assertFalse(user["verified"])
+        self.assertEqual(self.post("apply", {"network": "ethereum"}).status_code, 403)
+        with self.assertRaises(ValueError), connect(self.db) as db:
+            confirm_payment(db, user["accountId"], user["email"], "NEW", "ethereum", None)
+        with connect(self.db) as db:
+            code = issue_code(db, user["email"], "verify")
+        self.assertEqual(self.post("verify", {"email": user["email"], "code": code}).status_code, 200)
+        self.assertEqual(self.post("apply", {"network": "hypercore"}).status_code, 400)
+        for _ in range(2):
+            self.assertEqual(self.post("apply", {"network": "ethereum"}).status_code, 200)
+        self.assertEqual(self.status(), "pending")
+        self.assertEqual(self.issue().status_code, 403)
+        with connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM requests").fetchone()[0], 1)
+            confirm_payment(db, user["accountId"], user["email"], "NEW", "ethereum", None)
+        self.assertEqual(self.status(), "active")
+        self.assertEqual(self.status("hypercore"), "inactive")
+
+    def test_reset_single_use_revokes_every_session_and_pass(self):
+        self.pay()
+        ticket = self.issue().json["token"]
+        for email in (CREDENTIALS["email"], "absent@example.test"):
+            self.assertEqual(self.post("request-code", {"purpose": "reset", "email": email}).json, {"user": None})
+        with connect(self.db) as db:
+            code = issue_code(db, CREDENTIALS["email"], "reset")
+        fields = dict(CREDENTIALS, password="a new synthetic password", code=code)
+        with patch("access.server.time.time", return_value=time.time()+1801):
+            self.assertEqual(self.post("reset", fields).status_code, 400)
+        with connect(self.db) as db:
+            fields["code"] = issue_code(db, CREDENTIALS["email"], "reset")
+        self.assertEqual(self.post("reset", fields).status_code, 200)
+        self.assertEqual(self.post("reset", fields).status_code, 400)
+        self.assertEqual(self.redeem(ticket).status_code, 401)
+        self.assertEqual(self.post("login", CREDENTIALS).status_code, 401)
+        self.assertEqual(self.post("login", dict(CREDENTIALS, password=fields["password"])).status_code, 200)
 
     def pay(self, expires=None, network="ethereum"):
         self.register()
@@ -258,7 +300,7 @@ class PaidDownloads(unittest.TestCase):
         resource = info["path"] + "/" + info["fileName"]
         self.pay()
         token = self.post("cli").json["token"]
-        self.assertEqual(self.status("hypercore"), "pending")
+        self.assertEqual(self.status("hypercore"), "inactive")
         self.assertEqual(self.issue(resource, info["sha256"]).status_code, 403)
         self.assertEqual(self.client.get("/archive/" + resource).status_code, 403)
         self.assertEqual(self.client.head("/archive/" + info["path"] + "/manifest.json").status_code, 403)

@@ -192,10 +192,10 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
     <button className="button secondary" onClick={retry}>{t.retry}</button></div>;
   if (!releases) return <p className="catalog-state" role="status">{t.loading}</p>;
   return <section className="archive" aria-label={t.downloads}>
-    <AccessNotice t={t} network={section}/>
+    {files.length > 0 && <AccessNotice t={t} network={section}/>}
     {invalid > 0 && <p className="notice warning" role="alert">{t.invalidEntries.replace("{count}", String(invalid))}</p>}
     {!releases.length ? <div className="catalog-state" role="status">
-      <h3>{t.empty}</h3><p>{t.emptyBody}</p>
+      <h2>{t.empty}</h2><p>{t.emptyBody}</p>
       <div className="actions"><Link className="text-link" href={dictionary}>{t.readDocs}</Link>
         <Link className="text-link" href={root + "guide/"}>{t.guide}</Link></div>
     </div> : <>

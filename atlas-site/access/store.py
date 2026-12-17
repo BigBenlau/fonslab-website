@@ -7,6 +7,8 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import secrets
+import getpass
 import sqlite3
 import time
 
@@ -42,6 +44,23 @@ CREATE TABLE IF NOT EXISTS pass_networks (
   PRIMARY KEY(pass_digest, network)
 );
 CREATE INDEX IF NOT EXISTS passes_by_session ON passes(session);
+-- Additive tables keep existing accounts, receipts and active grants intact.
+CREATE TABLE IF NOT EXISTS verified (
+  account TEXT PRIMARY KEY REFERENCES accounts(id), verified_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS requests (
+  account TEXT NOT NULL REFERENCES accounts(id),
+  task TEXT NOT NULL CHECK(task IN ('verify','reset','ethereum','hypercore')),
+  requested_at INTEGER NOT NULL, PRIMARY KEY(account,task)
+);
+CREATE TABLE IF NOT EXISTS codes (
+  account TEXT NOT NULL REFERENCES accounts(id), purpose TEXT NOT NULL, digest TEXT NOT NULL,
+  expires_at INTEGER NOT NULL, PRIMARY KEY(account,purpose)
+);
+CREATE TABLE IF NOT EXISTS activity (
+  account TEXT NOT NULL REFERENCES accounts(id), action TEXT NOT NULL, detail TEXT NOT NULL,
+  actor TEXT NOT NULL, at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS attempts (
   bucket TEXT PRIMARY KEY, started INTEGER NOT NULL, count INTEGER NOT NULL
 );
@@ -106,8 +125,10 @@ def access_state(db, account, network, now):
               (p["expires_at"] is None or p["expires_at"] > now)]
     if active:
         return "active", None if None in active else max(active)
-    if not rows:
+    if db.execute("SELECT 1 FROM requests WHERE account=? AND task=?", (account, network)).fetchone():
         return "pending", None
+    if not rows:
+        return "inactive", None
     if rows[0]["revoked_at"] is not None:
         return "revoked", None
     return "expired", rows[0]["expires_at"]
@@ -118,7 +139,46 @@ def profile(db, account, now):
     for network in NETWORKS:
         status, expires = access_state(db, account["id"], network, now)
         access[network] = {"status": status, "expiresAt": iso(expires)}
-    return {"accountId": account["id"], "email": account["email"], "access": access}
+    verified = db.execute("SELECT 1 FROM verified WHERE account=?", (account["id"],)).fetchone()
+    return {"accountId": account["id"], "email": account["email"], "access": access, "verified": bool(verified)}
+
+
+def audit(db, account, action, detail):
+    # Operators should set a stable individual identifier on shared service accounts.
+    actor = os.getenv("ATLAS_OPERATOR") or getpass.getuser()
+    db.execute("INSERT INTO activity VALUES(?,?,?,?,?)", (account, action, detail, actor, int(time.time())))
+
+
+def enqueue(db, account, task, now):
+    db.execute("INSERT OR IGNORE INTO requests VALUES(?,?,?)", (account, task, now))
+
+
+def issue_code(db, email, purpose):
+    """Only the local administrator sees the secret. Deliver to the registered mailbox."""
+    if purpose not in ("verify", "reset"):
+        raise ValueError("Unknown purpose")
+    db.execute("BEGIN IMMEDIATE")
+    row = db.execute("SELECT id FROM accounts WHERE email=?", (email.strip().lower(),)).fetchone()
+    if not row:
+        raise ValueError("Unknown account")
+    account = row["id"]
+    value = secrets.token_urlsafe(24)
+    db.execute("INSERT OR REPLACE INTO codes VALUES(?,?,?,?)",
+               (account, purpose, digest(value), int(time.time()) + 1800))
+    db.execute("DELETE FROM requests WHERE account=? AND task=?", (account, purpose))
+    audit(db, account, "issue-code", purpose)
+    return value
+
+
+def verify_code(db, account, purpose, secret, now):
+    # Only consume a matching, unexpired code. A reset also proves mailbox control.
+    ok = db.execute("DELETE FROM codes WHERE account=? AND purpose=? AND digest=? AND expires_at>? RETURNING account",
+                    (account, purpose, digest(secret), now)).fetchone()
+    if not ok:
+        return False
+    db.execute("INSERT OR IGNORE INTO verified VALUES(?,?)", (account, now))
+    db.execute("DELETE FROM requests WHERE account=? AND task IN ('verify',?)", (account, purpose))
+    return True
 
 
 def targets(network):
@@ -152,16 +212,22 @@ def confirm_payment(db, account, email, reference, network, expires):
         return False
     if expires is not None and expires <= now:
         raise ValueError("Expiry must be in the future")
+    if not db.execute("SELECT 1 FROM verified WHERE account=?", (account,)).fetchone():
+        raise ValueError("Verify the registered email before confirming a new payment")
+    db.executemany("DELETE FROM requests WHERE account=? AND task=?", [(account, n) for n in networks])
+    audit(db, account, "confirm-payment", network + " " + reference)
     db.executemany("INSERT INTO payments(reference,account,network,confirmed_at,expires_at) VALUES(?,?,?,?,?)",
                    [(reference, account, name, now, expires) for name in networks])
     return True
 
 
-def revoke(db, account, network):
+def revoke(db, account, network, reason="manual revocation"):
     db.execute("BEGIN IMMEDIATE")
     if not db.execute("SELECT 1 FROM accounts WHERE id=?", (account,)).fetchone():
         raise ValueError("Unknown account")
+    audit(db, account, "revoke", network + " " + reason)
     for name in targets(network):
+        db.execute("DELETE FROM requests WHERE account=? AND task=?", (account, name))
         # Revoke all overlapping grants on this network together. Keep the receipts
         # for the payment history and to prevent accidental reactivation on retry.
         db.execute("UPDATE payments SET revoked_at=? WHERE account=? AND network=? AND revoked_at IS NULL",
@@ -184,6 +250,7 @@ def throttle(db, key, maximum, now, seconds=900):
 
 
 def cleanup(db, now):
+    db.execute("DELETE FROM codes WHERE expires_at<=?", (now,))
     db.execute("DELETE FROM attempts WHERE started<=?", (now - 900,))
     db.execute("DELETE FROM sessions WHERE expires_at<=?", (now,))
     db.execute("DELETE FROM passes WHERE expires_at<=?", (now,))

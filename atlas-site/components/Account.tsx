@@ -9,13 +9,14 @@ import type { Release } from "@/lib/catalog";
 type Network = keyof typeof networkNames;
 const networks = Object.keys(networkNames) as Network[];
 type Grant = {
-  status: "pending" | "active" | "expired" | "revoked";
+  status: "inactive" | "pending" | "active" | "expired" | "revoked";
   expiresAt: string | null;
 };
-type User = { email: string; accountId: string; access: Record<Network, Grant> };
+type User = { verified: boolean; available: Network[]; email: string; accountId: string; access: Record<Network, Grant> };
 type Pass = { token: string; expiresAt: string };
 type Access = {
   user: User | null;
+  offline?: boolean;
   canDownload: (network: Network) => boolean;
   open: () => void;
   download: (release: Release, manifest: boolean) => Promise<void>;
@@ -29,6 +30,7 @@ export function useAccess() {
 
 const paymentUrl = process.env.NEXT_PUBLIC_PAYMENT_URL?.trim();
 const apiErrors = {
+  unlisted: "memberUnavailable", code: "codeError",
   credentials: "memberCredentials", registration: "memberConflict", signin: "memberSession",
   invalid: "memberInvalid", limited: "memberLimited", missing: "memberChanged", changed: "memberChanged",
 } as const;
@@ -56,7 +58,7 @@ function message(e: unknown): keyof Labels {
 }
 
 function GrantStatus({ user, t, network }: { user: User; t: Labels; network?: string }) {
-  const text = { active: t.memberActive, expired: t.memberExpired, revoked: t.memberRevoked, pending: t.memberPending };
+  const text = { inactive: t.noAccess, active: t.memberActive, expired: t.memberExpired, revoked: t.memberRevoked, pending: t.memberPending };
   return <ul className="member-grants" aria-live="polite">
     {networks.filter(n => !network || n === network).map(n => {
       const item = user.access[n];
@@ -78,6 +80,8 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
   const t = labels(locale);
   const modal = useRef<HTMLDialogElement>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [recover, setRecover] = useState(false);
+  const [notice, setNotice] = useState<keyof Labels | null>(null);
   const [join, setJoin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState<boolean>();
@@ -90,7 +94,7 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
   // when issuing a ticket and again when the browser redeems it.
   const canDownload = (network: Network) => user?.access[network].status === "active";
   const anyPaid = networks.some(canDownload);
-  const allPaid = networks.every(canDownload);
+  const available = user?.available ?? [];
 
   const refresh = useCallback(async () => {
     const id = ++sequence.current;
@@ -130,7 +134,15 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
     return () => window.clearTimeout(timer);
   }, [refresh, user]);
 
+  function changeMode(next: "login" | "register" | "recover") {
+    setRecover(next === "recover");
+    setJoin(next === "register");
+    setError(null);
+    setNotice(null);
+  }
+
   function open() {
+    changeMode("login");
     setJoin(false);
     setCli(null);
     setError(null);
@@ -138,8 +150,9 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
     void refresh();
   }
 
-  async function act(action: "register" | "login" | "logout" | "cli", data: Record<string, string> = {}) {
+  async function act(action: "apply" | "verify" | "reset" | "request-code" | "register" | "login" | "logout" | "cli", data: Record<string, string> = {}) {
     setBusy(true);
+    setNotice(null);
     setError(null);
     setCli(null);
     sequence.current++;
@@ -151,6 +164,9 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
         const result = await request<{ user: User | null }>(action, data);
         setUser(result.user);
         setJoin(false);
+        if (action === "request-code") setNotice("codeRequested");
+        if (action === "apply") setNotice("applicationSent");
+        if (action === "reset") { setRecover(false); setNotice("passwordChanged"); }
         if (action === "logout") modal.current?.close();
       }
     } catch (e) {
@@ -164,6 +180,10 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
   function identify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (recover) {
+      void act("reset", { email: String(form.get("email")), password: String(form.get("password")), code: String(form.get("code")) });
+      return;
+    }
     void act(join ? "register" : "login", { email: String(form.get("email")), password: String(form.get("password")) });
   }
 
@@ -192,35 +212,65 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
     }
   }
 
-  return <Account.Provider value={{ user, canDownload, open, download }}>
+  return <Account.Provider value={{ user, offline, canDownload, open, download }}>
     {children}
     <dialog ref={modal} className="member-dialog" aria-labelledby="member-title"
       onClose={() => { setCli(null); modal.current?.querySelector("form")?.reset(); }}>
       <button className="member-close" aria-label={t.memberClose} onClick={() => modal.current?.close()}><X size={20}/></button>
       <p className="eyebrow" lang="en">Atlas Finance AI</p>
-      <h2 id="member-title">{user ? t.member : join ? t.join : t.signIn}</h2>
+      <h2 id="member-title">{user ? t.member : recover ? t.resetPassword : join ? t.join : t.signIn}</h2>
+      {notice && <p role="status" className="member-message">{t[notice]}</p>}
       {offline === undefined ? <p>{t.loading}</p> : offline ? <><p role="alert">{t.memberOffline}</p>
         <button className="button secondary" onClick={() => void refresh()}>{t.retry}</button></> :
         !user ? <>
-          <p>{join ? t.memberJoinIntro : t.memberIntro}</p>
-          <form onSubmit={identify} key={join ? "join" : "login"} method="post">
+          <p>{recover ? t.recoveryIntro : join ? t.memberJoinIntro : t.loginIntro}</p>
+          <form onSubmit={identify} key={recover ? "recover" : join ? "join" : "login"} method="post">
             <label>{t.memberEmail}<input name="email" type="email" autoComplete="username" maxLength={254} required/></label>
-            <label>{t.memberPassword}<input type="password" name="password" autoComplete={join ? "new-password" : "current-password"}
+            {recover && <>
+              <button className="text-link" disabled={busy} type="button" onClick={event => {
+                const email = event.currentTarget.form?.elements.namedItem("email") as HTMLInputElement;
+                if (email.reportValidity()) void act("request-code", { email: email.value, purpose: "reset" });
+              }}>{t.sendCode}</button>
+              <label>{t.resetCode}<input name="code" required autoComplete="one-time-code" autoCapitalize="off" maxLength={64}/></label>
+            </>}
+            <label>{recover ? t.newPassword : t.memberPassword}<input type="password" name="password" autoComplete={join || recover ? "new-password" : "current-password"}
               minLength={15} maxLength={128} aria-describedby="member-rule" required/></label>
             <p id="member-rule" className="member-small">{t.passwordRule}</p>
-            <button className="button primary" disabled={busy}>{busy ? t.memberBusy : join ? t.join : t.signIn}</button>
+            <button className="button primary" disabled={busy}>{busy ? t.memberBusy : recover ? t.resetPassword : join ? t.join : t.signIn}</button>
           </form>
-          <button className="text-link member-swap" disabled={busy} onClick={() => { setJoin(!join); setError(null); }}>
-            {join ? t.existingAccount : t.newAccount}
-          </button>
+          {join && <p className="member-small">{t.privacy}</p>}
+          <div className="member-actions">
+            <button className="text-link" disabled={busy} onClick={() => changeMode(join || recover ? "login" : "register")}>
+              {join || recover ? t.existingAccount : t.newAccount}
+            </button>
+            {!join && !recover && <button className="text-link" disabled={busy} onClick={() => changeMode("recover")}>{t.forgot}</button>}
+          </div>
         </> : <>
           <dl>
             <div><dt>{t.memberEmail}</dt><dd>{user.email}</dd></div>
             <div><dt>{t.memberId}</dt><dd><code>{user.accountId}</code></dd></div>
           </dl>
           <GrantStatus user={user} t={t}/>
-          {!allPaid && <p>{networks.some(n => user.access[n].status === "pending") ? t.memberPendingText : t.memberInactiveText}</p>}
-          {!allPaid && paymentUrl?.startsWith("https://") &&
+          {!user.verified && <form className="verification" onSubmit={e => {
+            e.preventDefault();
+            const code = String(new FormData(e.currentTarget).get("code"));
+            void act("verify", { email: user.email, code });
+          }}>
+            <p>{t.verifyIntro}</p>
+            <label>{t.verificationCode}<input name="code" required autoComplete="one-time-code" autoCapitalize="off" maxLength={64}/></label>
+            <button className="button primary" disabled={busy}>{t.verify}</button>
+            <button type="button" className="text-link" disabled={busy} onClick={() => void act("request-code", {email: user.email, purpose: "verify"})}>{t.sendCode}</button>
+          </form>}
+          {!available.length && !anyPaid && <p>{t.memberUnavailable}</p>}
+          {user.verified && available.some(n => !canDownload(n)) && <>
+            <p>{t.requestIntro}</p>
+            {available.map(n => user.access[n].status === "pending" || canDownload(n) ? null :
+              <button key={n} className="button secondary request-access" disabled={busy} onClick={() => void act("apply", {network:n})}>
+                {t.apply} · {networkNames[n]}
+              </button>)}
+          </>}
+          {available.some(n => user.access[n].status === "pending") && <p>{t.memberPendingText}</p>}
+          {user.verified && available.some(n => user.access[n].status === "pending") && paymentUrl?.startsWith("https://") &&
             <a className="button primary" href={paymentUrl} target="_blank" rel="noopener noreferrer">{t.memberPayment}</a>}
           {anyPaid && <>
             <p>{t.memberActiveText}</p>
@@ -241,7 +291,9 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
 }
 
 export function AccessNotice({ t, network }: { t: Labels; network?: string }) {
-  const { open, canDownload, user } = useAccess();
+  const { open, canDownload, user, offline } = useAccess();
+  if (offline) return <div className="access-notice" role="status"><LockKeyhole size={19}/><p>{t.memberOffline}</p>
+    <button className="text-link" onClick={open}>{t.retry}</button></div>;
   const paid = networks.some(n => (!network || n === network) && canDownload(n));
   return <div className="access-notice">
     {paid ? <CheckCircle2 size={20}/> : <LockKeyhole size={19}/>}

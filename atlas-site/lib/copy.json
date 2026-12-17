@@ -204,12 +204,12 @@
     "en": "Replay each block"
   },
   "apply": {
-    "zh": "從 H + 1 起按 block_number 和各檔案的 events 順序處理。以市場及 oid 配對 Order Status 與 Raw Book Diffs，用狀態補齊訂單屬性，依變動新增、調整或移除掛單。各檔案的事件索引彼此獨立。",
-    "en": "Start at H + 1. Process block_number in order and preserve the events array order within each stream. Match Order Status to Raw Book Diffs by market and oid. Enrich the order from its status and apply inserts, updates or removals from the diffs. Event positions are local to each stream."
+    "zh": "申請使用",
+    "en": "Request access"
   },
   "verify": {
-    "zh": "驗證重播結果",
-    "en": "Verify the replay"
+    "zh": "驗證電郵",
+    "en": "Verify email"
   },
   "reconcile": {
     "zh": "用 Node Fills by Block 核對帳戶成交。同一次撮合可有多筆回報，更新掛單時只按 Raw Book Diffs 調整剩餘量。將重播結果與下一份 ABCI State 匯出的 L4 快照逐單比對。價格、數量或排隊順序不符，或發現缺塊時，請從可信快照重新開始。",
@@ -1224,16 +1224,16 @@
     "en": "The catalog is public. Downloads require a registered account and confirmed payment for the selected network. Ethereum and HyperCore access are separate."
   },
   "memberJoinIntro": {
-    "zh": "註冊後會取得帳號識別碼。Atlas 核對款項後，按所購網路分別開通 Ethereum 和 HyperCore 下載權限。",
-    "en": "Register for an account ID. Atlas activates Ethereum and HyperCore downloads separately after confirming payment for each network."
+    "zh": "建立帳號後，請用電郵驗證碼確認信箱。您可按網路申請已上架的資料。",
+    "en": "Verify your email after registration, then request access to published files by network."
   },
   "memberPending": {
-    "zh": "待確認付款",
-    "en": "Awaiting payment confirmation"
+    "zh": "申請已提交",
+    "en": "Request submitted"
   },
   "memberPendingText": {
-    "zh": "如需開通某個網路，請透過與 Atlas 約定的渠道付款，並提供網路名稱、帳號識別碼和註冊電郵。確認收款後請更新狀態。",
-    "en": "To activate a network, provide your Atlas contact with the network name, account ID and registered email when arranging payment. Refresh your status once payment is confirmed."
+    "zh": "Atlas 會透過註冊電郵跟進申請。請先確認授權範圍和有效期，管理員核實款項後即可更新狀態。",
+    "en": "Atlas will follow up at your registered email. Confirm scope and term before payment. Refresh after Atlas verifies the receipt."
   },
   "memberActive": {
     "zh": "已開通下載",
@@ -1308,20 +1308,20 @@
     "en": "For curl, generate a token in My account. Copied links and commands never include your token."
   },
   "guidePaid": {
-    "zh": "註冊及確認付款",
-    "en": "Register and confirm payment"
+    "zh": "驗證電郵及申請使用",
+    "en": "Verify your email and request access"
   },
   "guidePaidText": {
-    "zh": "註冊後，透過與 Atlas 約定的渠道付款，註明購買 Ethereum、HyperCore 或兩者，並提供帳號識別碼和註冊電郵。Atlas 確認收款後，在「我的帳號」更新狀態即可查看各網路的權限和 UTC 到期時間。",
-    "en": "Create an account. When arranging payment with Atlas, specify Ethereum, HyperCore or both and include your account ID and registered email. After Atlas confirms receipt, open My account and refresh to see each network’s status and expiry in UTC."
+    "zh": "註冊並驗證電郵，在「我的帳號」分別申請 Ethereum 或 HyperCore。Atlas 會透過註冊電郵確認使用範圍與收款安排。管理員核帳後，更新狀態以查看各網路的權限和 UTC 到期時間。",
+    "en": "Verify your registered email. In My account, request Ethereum or HyperCore separately. Atlas will contact you by email to confirm scope and arrange payment. Refresh after confirmation to see access and expiry in UTC."
   },
   "guideWindows": {
     "zh": "在 PowerShell 7，執行 $ATLAS_TOKEN = Read-Host -MaskInput -Prompt 'Token'，下載指令將 curl 換成 curl.exe。完成後執行 Remove-Variable ATLAS_TOKEN。",
     "en": "In PowerShell 7, use $ATLAS_TOKEN = Read-Host -MaskInput -Prompt 'Token' and replace curl with curl.exe. Clear the token with Remove-Variable ATLAS_TOKEN."
   },
   "memberCheck": {
-    "zh": "請在「我的帳號」查看付款說明或更新權限。",
-    "en": "Open My account for payment instructions or to refresh your access."
+    "zh": "請在「我的帳號」申請使用或更新權限。",
+    "en": "Open My account to request access or refresh your status."
   },
   "memberUnlimited": {
     "zh": "不設到期日",
@@ -1330,5 +1330,73 @@
   "memberSelection": {
     "zh": "已選檔案包含未開通的網路。請只勾選已開通網路的檔案再匯出。",
     "en": "This selection includes a network without active access. Select only files from your active networks to export."
+  },
+  "noAccess": {
+    "zh": "未開通",
+    "en": "No access"
+  },
+  "memberUnavailable": {
+    "zh": "目前沒有可申請的資料，請先查閱公開目錄。",
+    "en": "No files are currently available for requests. Check the public catalog."
+  },
+  "loginIntro": {
+    "zh": "登入以管理網路權限及下載資料。",
+    "en": "Sign in to manage network access and downloads."
+  },
+  "forgot": {
+    "zh": "忘記密碼？",
+    "en": "Forgot password?"
+  },
+  "resetPassword": {
+    "zh": "重設密碼",
+    "en": "Reset password"
+  },
+  "resetCode": {
+    "zh": "重設碼",
+    "en": "Reset code"
+  },
+  "newPassword": {
+    "zh": "新密碼",
+    "en": "New password"
+  },
+  "verificationCode": {
+    "zh": "電郵驗證碼",
+    "en": "Email verification code"
+  },
+  "verifyIntro": {
+    "zh": "管理員會把單次驗證碼寄到註冊電郵。請於發碼後 30 分鐘內輸入。",
+    "en": "An administrator will send a single-use code to your registered email. Enter it within 30 minutes of issue."
+  },
+  "sendCode": {
+    "zh": "申請驗證碼",
+    "en": "Request code"
+  },
+  "recoveryIntro": {
+    "zh": "輸入註冊電郵並申請重設碼。收到後請於發碼後 30 分鐘內在此設定新密碼。",
+    "en": "Request a code for your registered email. Return here to set a new password within 30 minutes of issue."
+  },
+  "codeRequested": {
+    "zh": "如帳號符合條件，管理員會將驗證碼寄到註冊電郵。",
+    "en": "For eligible accounts, an administrator will send a code to the registered email."
+  },
+  "codeError": {
+    "zh": "驗證碼無效或已過期，請重新申請。",
+    "en": "Invalid or expired code. Request another code."
+  },
+  "passwordChanged": {
+    "zh": "密碼已重設，請使用新密碼登入。",
+    "en": "Password reset. Sign in with your new password."
+  },
+  "requestIntro": {
+    "zh": "可按網路申請。提交後由 Atlas 聯絡您確認使用條件，申請不會扣款。",
+    "en": "Choose a network. Atlas will contact you to confirm the terms. Submitting a request does not charge you."
+  },
+  "applicationSent": {
+    "zh": "已收到申請。核帳完成後，請更新狀態。",
+    "en": "Request received. Refresh your status after payment is confirmed."
+  },
+  "privacy": {
+    "zh": "Atlas 使用註冊電郵、帳號識別碼及申請紀錄來核實身份、聯絡和管理下載權限。",
+    "en": "Atlas uses your email, account ID and request history to verify identity, contact you and manage downloads."
   }
 }

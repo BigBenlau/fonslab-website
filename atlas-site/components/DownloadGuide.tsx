@@ -145,7 +145,7 @@ function GuideBody({ locale }: { locale: Locale }) {
           </section>
           <section id="browser">
             <h2>{t.guideBrowser}</h2>
-            <AccessNotice t={t}/>
+            {!!releases?.length && <AccessNotice t={t}/>}
             <ol className="guide-steps">
               {[[t.guidePaid, t.guidePaidText], [t.guidePick, t.guidePickText], [t.guideInspect, t.guideInspectText], [t.guideSave, t.guideSaveText]].map(([title, text]) =>
                 <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
