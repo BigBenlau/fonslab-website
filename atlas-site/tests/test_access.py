@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -203,6 +204,48 @@ class PaidDownloads(unittest.TestCase):
         response = self.redeem(self.issue(self.manifest).json["token"], self.manifest)
         self.assertEqual(response.json, self.info)
         response.close()
+
+    @unittest.skipUnless(os.environ.get("ATLAS_TEST_HTTP") == "1", "enable loopback with ATLAS_TEST_HTTP=1")
+    def test_loopback_delivery_probe_and_checksum_precondition(self):
+        from scripts.check_delivery import check_delivery
+        from werkzeug.serving import make_server
+        from threading import Thread
+        self.pay()
+        token = self.post("cli").json["token"]
+        host = make_server("127.0.0.1", 0, self.app)
+        worker = Thread(target=host.serve_forever, daemon=True)
+        worker.start()
+        url = f"http://127.0.0.1:{host.server_port}"
+        try:
+            check_delivery(url, url, self.resource, [url+"/old-release.zip"],
+                           token=token, checksum=self.info["sha256"])
+        finally:
+            host.shutdown()
+            host.server_close()
+            worker.join()
+        response = self.client.get(self.url, headers={"Authorization": "Bearer "+token,
+                                   "X-Atlas-SHA256": "0"*64, "Range": "bytes=1-"})
+        self.assertEqual(response.status_code, 409)
+
+    def test_private_backup_retains_grants_without_session_secrets(self):
+        from access.__main__ import main
+        self.pay()
+        self.issue()
+        target = self.db.with_name("saved.sqlite3")
+        with patch.dict("os.environ", ATLAS_DB=str(self.db)), patch.object(sys, "argv", ["access","backup",str(target)]):
+            main()
+        with connect(target) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT count(*) FROM passes").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT count(*) FROM payments").fetchone()[0], 1)
+
+    def test_private_frame_error_contains_only_fixed_error_code(self):
+        self.pay()
+        result = self.client.post(self.url+"?frame=1", headers={"Origin": ORIGIN}, data={"ticket":"sensitive-value"})
+        self.assertEqual(result.status_code, 401)
+        self.assertIn(b'parent.postMessage({atlasError:"signin"}', result.data)
+        self.assertNotIn(b"sensitive-value", result.data)
+        self.assertIn("frame-ancestors "+ORIGIN, result.headers["Content-Security-Policy"])
 
     def test_scope_and_catalog_rechecked_when_ticket_used(self):
         self.pay()

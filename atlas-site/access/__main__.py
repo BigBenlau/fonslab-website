@@ -2,6 +2,9 @@
 
 from argparse import ArgumentParser
 from datetime import datetime, timezone
+from pathlib import Path
+import sqlite3
+import os
 import time
 
 from .store import NETWORKS, archive_path, confirm_payment, connect, database_path, initialize, iso, profile, revoke, issue_code
@@ -12,6 +15,8 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("init")
     commands.add_parser("requests")
+    backup = commands.add_parser("backup")
+    backup.add_argument("destination", type=Path)
     issue = commands.add_parser("issue-code")
     issue.add_argument("email")
     issue.add_argument("--purpose", choices=("verify", "reset"), required=True)
@@ -41,7 +46,25 @@ def main():
         parser.error("Run python -m access init first")
     try:
         with connect(path) as db:
-            if args.action == "requests":
+            if args.action == "backup":
+                target = args.destination.resolve()
+                if any(target.is_relative_to(root) for root in (archive_path(), Path(__file__).resolve().parents[1])):
+                    parser.error("Use a private backup directory outside the website and store")
+                # Online SQLite backup includes committed WAL pages. Never restore
+                # a still-usable session, download ticket or mailbox code.
+                os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+                output = sqlite3.connect(target)
+                try:
+                    db.backup(output)
+                    with output:
+                        for table in ("pass_networks", "passes", "sessions", "codes"):
+                            output.execute("DELETE FROM " + table)
+                    if output.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                        parser.error("Backup integrity check failed")
+                finally:
+                    output.close()
+                print("Backup verified", target)
+            elif args.action == "requests":
                 for row in db.execute("SELECT * FROM requests JOIN accounts ON account=id ORDER BY requested_at"):
                     print(iso(row["requested_at"]), row["task"], row["id"], row["email"])
             elif args.action == "issue-code":

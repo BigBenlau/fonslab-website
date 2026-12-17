@@ -1,6 +1,7 @@
 """Small WSGI service for Atlas. The static site never serves private archive bytes."""
 
 from datetime import timedelta
+import json
 from functools import lru_cache
 import os
 from pathlib import Path
@@ -150,8 +151,21 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
 
     @app.errorhandler(HTTPException)
     def error(exc):
-        return jsonify(error={400: "invalid", 401: "signin", 403: "denied", 404: "missing",
-                              409: "changed", 429: "limited"}.get(exc.code, "unavailable")), exc.code
+        code = {400: "invalid", 401: "signin", 403: "denied", 404: "missing",
+                409: "changed", 429: "limited"}.get(exc.code, "unavailable")
+        # Direct browser downloads run in a dedicated frame. Only a fixed error
+        # code is sent to the configured parent. Never reflect a ticket or path.
+        if (request.method == "POST" and request.endpoint == "download"
+                and request.headers.get("Origin") == site and request.args.get("frame") == "1"):
+            nonce = secrets.token_hex(18)
+            target = json.dumps(site).replace("<", r"<")
+            response = Response(f'<!doctype html><script nonce="{nonce}">'
+                                f'parent.postMessage({{atlasError:"{code}"}},{target})</script>',
+                                status=exc.code, mimetype="text/html")
+            response.headers["Content-Security-Policy"] = (
+                f"default-src 'none'; script-src 'nonce-{nonce}'; frame-ancestors {site}")
+            return response
+        return jsonify(error=code), exc.code
 
     def body(*names):
         fields = request.get_json()
@@ -379,6 +393,8 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
                 sid = row["session"]
                 expected = row["checksum"]
             elif request.headers.get("Authorization"):
+                # Resume only against the expected revision when the caller pins a ZIP hash.
+                expected = request.headers.get("X-Atlas-SHA256")
                 scheme, _, token = request.headers["Authorization"].partition(" ")
                 if scheme.lower() != "bearer" or not token:
                     abort(401)

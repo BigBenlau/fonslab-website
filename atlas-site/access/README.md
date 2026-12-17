@@ -154,3 +154,22 @@ curl -sSI "$DATA/_atlas_files/$RESOURCE"
 ```
 
 實際使用兩個測試帳號分別開通 Ethereum 和 HyperCore，交叉驗證 ZIP、外部清單、命令列與到期／撤銷狀態。未通過前不要開放正式檔案。
+
+### 5. 交付檢查、備份與回復
+
+在獲授權的測試主機設定 SITE、DATA 及 RESOURCE 後執行。舊檔案網址可用多個 --legacy 指定。檢查拒絕重新導向，不向舊站傳送憑證。正式啟用前須另核對所有歷史公開入口及清除 CDN 快取。
+
+```sh
+ATLAS_TEST_HTTP=1 npm test
+python3 scripts/check_delivery.py --site "$SITE" --data "$DATA" --resource "$RESOURCE" --legacy "$OLD_ZIP"
+# 從測試帳號產生短效權杖，在 Bash 或 Zsh 互動輸入
+read -rs ATLAS_TOKEN
+ATLAS_TOKEN="$ATLAS_TOKEN" python3 scripts/check_delivery.py --site "$SITE" --data "$DATA" \
+  --resource "$RESOURCE" --paid --sha256 "$EXPECTED_ZIP_SHA256"
+unset ATLAS_TOKEN
+python3 -m access backup /srv/atlas-private/backup-2026-12-17.sqlite3
+```
+
+付費檢查會先驗證 Range，再串流整份 ZIP 核對 SHA-256。只測試 Range 可省略 --sha256。續傳時在 curl 加上 `-H "X-Atlas-SHA256: $EXPECTED_ZIP_SHA256"`，若收到 409，請重新核對清單，以新檔名從頭下載。不要把舊的部分內容接到已更正的檔案。
+
+請把備份放在網站和公開資料目錄之外。指令不覆寫舊檔案，會核對 SQLite 完整性及清除工作階段、票證和驗證碼。備份仍含帳號與收款資料，須限制權限。回復時先停用舊服務，將備份複製到全新的私有路徑，將 ATLAS_DB 指到該檔案，再執行 init。核對備份時間之後的所有收款及撤銷紀錄，補登異動再恢復服務。請勿在現用的 SQLite WAL 檔案旁直接覆蓋資料庫。
