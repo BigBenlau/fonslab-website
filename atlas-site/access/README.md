@@ -120,7 +120,7 @@ include /etc/nginx/snippets/atlas-archive.conf;
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-`/archive/catalog.json` 公開且允許跨站讀取，請勿在來源、缺口說明或其他欄位填入私人資料。其餘下載均須通過驗證。Nginx 的 [internal 位置](https://nginx.org/en/docs/http/ngx_http_core_module.html#internal) 只接受由授權服務發出的內部轉送。若不使用 Nginx 的檔案加速，設 `ATLAS_USE_X_ACCEL=0` 並將下載請求交給同一驗證服務。請勿對帳號、受保護下載或權杖啟用快取或記錄請求本文、Cookie、Authorization。
+`/archive/catalog.json`、`/archive/summary.json` 和 `/archive/indexes/` 下指定格式的月份 JSON 公開且允許跨站讀取，請勿在來源、缺口說明或其他欄位填入私人資料。其餘下載均須通過驗證。Nginx 的 [internal 位置](https://nginx.org/en/docs/http/ngx_http_core_module.html#internal) 只接受由授權服務發出的內部轉送。若不使用 Nginx 的檔案加速，設 `ATLAS_USE_X_ACCEL=0` 並將下載請求交給同一驗證服務。請勿對帳號、受保護下載或權杖啟用快取或記錄請求本文、Cookie、Authorization。
 
 ### 3. 設定 Vercel
 

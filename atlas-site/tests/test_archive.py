@@ -277,7 +277,7 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises((ValueError, EOFError, OSError)):
                 archive.publish(self.store, self.file, descriptor())
         self.assertEqual(self.catalog(), [])
-        self.assertEqual(list((self.store / "published").iterdir()), [self.store / "published/catalog.json"])
+        self.assertEqual({p.name for p in (self.store / "published").iterdir()}, {"catalog.json", "summary.json"})
 
     def test_empty_partition_and_native_pair(self):
         self.file.write_bytes(gzip.compress(b""))
@@ -455,6 +455,28 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(self.catalog(), [])
         info = archive.publish(self.store, self.file, descriptor())
         self.assertEqual(self.catalog(), [info])
+
+    def test_index_hash_and_rollback(self):
+        first = archive.publish(self.store, self.file, descriptor())
+        root = self.store / "published"
+        path = root / "indexes/hypercore/node-fills-by-block/perp-btc/2025-01.json"
+        summary = archive.read_json(root / "summary.json")
+        self.assertEqual(summary["series"][0]["months"][0]["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(archive.read_json(path)["releases"], [first])
+        import os
+        replace = os.replace
+        def fail(source, destination):
+            if source.name == "summary.json":
+                raise OSError("simulated interruption")
+            return replace(source, destination)
+        self.file.write_bytes(gzip.compress(json.dumps(fill_batch([])).encode()))
+        with patch("os.replace",side_effect=fail), self.assertRaises(OSError):
+            archive.publish(self.store, self.file, descriptor())
+        self.assertEqual(self.catalog(), [first])
+        self.assertEqual(archive.read_json(path)["releases"], [first])
+        self.assertEqual(archive.read_json(root / "summary.json"), summary)
+        self.assertEqual(archive.publish(self.store, self.file, descriptor())["records"], 1)
+        self.assertNotEqual(archive.read_json(root / "summary.json")["series"][0]["latest"]["sha256"], first["sha256"])
 
     def test_concurrent_distinct_partitions(self):
         def add(scope):

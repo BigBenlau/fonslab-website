@@ -16,8 +16,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 if __package__:
+    from .indexes import install
     from .quality import EthereumChecks, check_market, compare_release
 else:  # python scripts/archive.py ...
+    from indexes import install
     from quality import EthereumChecks, check_market, compare_release
 
 
@@ -339,7 +341,7 @@ def replace_catalog(store, published, catalog):
     with tempfile.TemporaryDirectory(dir=store) as work:
         temp = Path(work) / "catalog.json"
         write_json(temp, catalog)
-        os.replace(temp, published / "catalog.json")
+        install(Path(work), published, catalog, SERIES)
 
 
 def initialize(store):
@@ -431,6 +433,8 @@ def main():
     actions = parser.add_subparsers(dest="action", required=True)
     init = actions.add_parser("init", help="建立可掛載到 /archive/ 的空目錄")
     init.add_argument("--store", type=Path, required=True)
+    indexes = actions.add_parser("reindex", help="為既有清單重建公開摘要及月份索引")
+    indexes.add_argument("--store", type=Path, required=True)
     for name in ("check", "publish"):
         command = actions.add_parser(name)
         command.add_argument("descriptor", type=Path)
@@ -438,6 +442,11 @@ def main():
         if name == "publish":
             command.add_argument("--store", type=Path, required=True)
     args = parser.parse_args()
+    if args.action == "reindex":
+        with store_lock(args.store) as published:
+            replace_catalog(args.store, published, read_catalog(published))
+        print(published / "summary.json")
+        return
     if args.action == "init":
         print(initialize(args.store))
         return

@@ -4,6 +4,7 @@
 /outputs/
 /public/archive/*
 !/public/archive/catalog.json
+!/public/archive/summary.json
 /.sites-runtime/
 /.wrangler/
 next-env.d.ts

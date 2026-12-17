@@ -35,7 +35,7 @@ export function DatasetPage({ locale, route }: { locale: Locale; route: Route })
   const links = [["overview", t.overview], ["coverage",t.bounds], ["schema",t.schema], ["sample",t.sample],
     ["downloads",t.downloads], ["checks",t.checks], ["related",t.related], ["citation",t.citation]];
   return <main className="wrap dataset-page" id="main">
-    <CatalogProvider>
+    <CatalogProvider browse fixed={d}>
       <header className="page-intro">
         <p className="eyebrow"><Link href={root + "#catalog"}>{t.range}</Link> / {eth ? networkNames.ethereum : networkNames.hypercore}</p>
         <h1 lang="en">{d.title}</h1>

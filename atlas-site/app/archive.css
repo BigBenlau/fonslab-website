@@ -188,3 +188,7 @@
   .archive-filters:has(> .archive-options:first-child):not(.is-expanded) {display:none;}
   .archive .archive-filters input[type=datetime-local] { font-size:1rem; }
 }
+.index-note { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:1rem; color:var(--muted); font-size:.87rem; }
+.index-note small { margin-left:auto; font-size:.82rem; }
+.index-note .text-link { min-height:40px; }
+@media(max-width:960px) { .index-note {font-size:.82rem;} .index-note small {display:none;} }

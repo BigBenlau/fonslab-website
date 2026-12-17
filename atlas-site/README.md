@@ -48,7 +48,7 @@
 
 請參閱 [帳號、核帳指令、部署和驗收](access/README.md)。使用者可公開瀏覽目錄，登入後在「我的帳號」分別查看 Ethereum 和 HyperCore 的授權及到期時間。管理員在自建資料伺服器核實付款，按帳號和網路開通或撤銷。每份 ZIP、外部 manifest.json 和舊格式檔案均由伺服器驗證，複製連結本身不提供下載權限。
 
-Vercel 保留靜態頁面。初次部署可預覽內建空清單。正式啟用時，先關閉舊的公開檔案入口，完成自建 HTTPS 伺服器設定，再設定 Vercel 的 `ATLAS_ACCESS_ORIGIN` 與 `NEXT_PUBLIC_ARCHIVE_BASE_URL`，例如 `https://data.example.org` 和 `https://data.example.org/archive/`。只有 `catalog.json` 可匿名讀取。每小時發佈新檔時只需更新資料伺服器及清單。
+Vercel 保留靜態頁面。初次部署可預覽內建空清單。正式啟用時，先關閉舊的公開檔案入口，完成自建 HTTPS 伺服器設定，再設定 Vercel 的 `ATLAS_ACCESS_ORIGIN` 與 `NEXT_PUBLIC_ARCHIVE_BASE_URL`，例如 `https://data.example.org` 和 `https://data.example.org/archive/`。公開讀取僅限 `catalog.json`、`summary.json` 及分月 JSON 索引。每小時發佈新檔時只需更新資料伺服器及清單。
 
 ## 預覽網站內容
 
@@ -165,11 +165,13 @@ hypercore-node-fills-by-block-perp-btc-2026-12-01T10Z.zip
 
 ### 自建儲存目錄
 
-以下高度、時間、分區均為示例。只公開 `published/catalog.json`，其餘檔案只允許授權下載。每個末層目錄放一份 ZIP 和一份外部 `manifest.json`。網站只依 `catalog.json` 列檔。若從另一台機器同步，須先傳 ZIP 和外部清單，再以原子替換方式更新 `catalog.json`。單獨上傳 ZIP 不會讓網站自動發現檔案。
+以下高度、時間、分區均為示例。只公開完整清單、摘要和分月索引，資料檔和外部 Manifest 均須授權。每個末層目錄放一份 ZIP 和一份外部 `manifest.json`。若從另一台機器同步，請先傳 ZIP 和外部清單、分月索引及 catalog.json，最後以原子替換方式更新 summary.json。單獨上傳 ZIP 不會讓網站自動發現檔案。
 
 ```text
 published/
 ├── catalog.json
+├── summary.json
+├── indexes/ethereum/blocks/mainnet/2026-12.json
 ├── ethereum/
 │   ├── blocks/mainnet/2026-12-01T100000Z_2026-12-01T110000Z/
 │   ├── transactions/mainnet/2026-12-01T100000Z_2026-12-01T110000Z/
@@ -308,3 +310,9 @@ find outputs/archive-demo/published -name '*.zip' -exec unzip -l {} \;
 `publish` 在目錄鎖內比對已存在的完整檔案。相鄰小時核對高度和可得的父雜湊。同市場及小時比對區塊範圍，Blocks、Transactions、Receipts 交叉核對 transactionsDigest，Receipts 和 Logs 交叉核對 logsDigest。兩端備齊才比對，缺檔、partial 和沒有摘要的舊包不構成核驗證明。若多個相關檔案要一起更正，請在獨立的儲存目錄重建、核對，再整體切換。
 
 站外仍須核對原始節點、最終確認錨點、實際快照區塊時間與完整來源。目錄按 network、dataset、scope 分別核對已知首末時段；首末界線外未確認供應的時間不列為缺檔。零紀錄、整份缺失、單檔內缺口分開顯示。ABCI State 以高度識別，不計入預期小時數。
+
+### 公開摘要及分月索引
+
+先更新自建服務，再在打包主機用既有資料目錄執行一次 `python3 scripts/archive.py reindex --store "$ATLAS_STORE"`。不改 ZIP、網址或校驗碼。日後每次 publish 都同步維護摘要、變動月份的 JSON 和完整目錄。清單和索引只可放公開資料。若清單較舊且沒有 summary.json，網站在收到 404 後回讀原有 catalog.json。
+
+首頁與指南只讀 summary.json。目錄預設讀每個分區最近有資料的月份，指定 UTC 時段後只取相交月份。快照可由高度或指定時刻決定月份，沒有精確時間的舊資料放在 legacy.json。使用「更新目錄」可重新核對。分月檔的 SHA-256 必須與摘要相符，跨批次、檔案不完整或逾時均顯示重試提示。公開 JSON 支援條件式重新驗證。若由其他主機同步，不要改寫 JSON 空白或換行。

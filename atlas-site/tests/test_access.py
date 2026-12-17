@@ -227,6 +227,17 @@ class PaidDownloads(unittest.TestCase):
                                    "X-Atlas-SHA256": "0"*64, "Range": "bytes=1-"})
         self.assertEqual(response.status_code, 409)
 
+    def test_public_indexes_and_revalidation(self):
+        for name in ("summary.json", "indexes/ethereum/blocks/mainnet/2025-01.json"):
+            response = self.client.get("/archive/" + name)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["Access-Control-Allow-Origin"], "*")
+            again = self.client.get("/archive/" + name, headers={"If-None-Match": response.headers["ETag"]})
+            self.assertEqual(again.status_code, 304)
+            again.close()
+            response.close()
+        self.assertEqual(self.client.get("/archive/indexes/ethereum/blocks/mainnet/manifest.json").status_code, 404)
+
     def test_private_backup_retains_grants_without_session_secrets(self):
         from access.__main__ import main
         self.pay()

@@ -9,8 +9,8 @@ import { useCatalog } from "@/lib/useCatalog";
 export function HeroActions({ locale }: { locale: Locale }) {
   const root = basePath(locale);
   const t = labels(locale);
-  const { releases, invalid, error, retry } = useCatalog();
-  const count = releases?.length;
+  const { releases, invalid, error, retry, total } = useCatalog();
+  const count = releases ? total : undefined;
   return <>
     <div className="actions">
       <Link className="button primary" href={count ? "#catalog" : root + "docs/"}>
@@ -29,12 +29,16 @@ export function HeroActions({ locale }: { locale: Locale }) {
 export function HomeCatalog({ locale }: { locale: Locale }) {
   const root = basePath(locale);
   const t = labels(locale);
-  const { releases, error } = useCatalog();
+  const { releases, error, groups } = useCatalog();
   return <div className="collection-grid">
     {(["ethereum", "hypercore"] as const).map(network => {
       const files = releases?.filter(r => r.network === network) ?? [];
-      const gaps = files.filter(r => r.gaps.length).length;
-      const count = files.length === 1 ? t.statusSingle : t.statusCounts.replace("{count}", String(files.length));
+      const inventory = groups?.filter(g => g.network === network);
+      const gaps = inventory?.reduce((n,g) => n+g.partial,0) ?? files.filter(r => r.gaps.length).length;
+      const missing = inventory?.reduce((n,g) => n+g.missing,0) ?? 0;
+      const latest = inventory?.map(g => g.end).sort().at(-1);
+      const n = inventory?.reduce((n,g) => n+g.count,0) ?? files.length;
+      const count = n === 1 ? t.statusSingle : t.statusCounts.replace("{count}", String(n));
       const eth = network === "ethereum";
       return <article key={network} className="collection">
         <h3 lang="en">{networkNames[network]}</h3>
@@ -53,6 +57,8 @@ export function HomeCatalog({ locale }: { locale: Locale }) {
           {error ? t.statusError : releases === null ? t.loading : files.length ?
             <Link className="text-link" href={root + "data/?network=" + network}>{count}<ArrowRight size={15}/></Link>
             : releases.length ? t.statusNone : t.empty}
+          {latest && <span>{t.latestBoundary} · {latest.slice(0,16).replace("T"," ")} UTC</span>}
+          {!!missing && <span className="warning">{t.missingHours} {missing}</span>}
           {!!gaps && <span className="warning">{t.statusGaps.replace("{count}", String(gaps))}</span>}
         </div>
         <Link className="text-link network-details" href={root + "docs/#" + network}>

@@ -1478,5 +1478,25 @@
   "affected": {
     "zh": "涉及小時數",
     "en": "Hours affected"
+  },
+  "monthLimit": {
+    "zh": "預設顯示各分區最近有檔案的月份。可按 UTC 時段查找歷史檔案。",
+    "en": "Showing the latest available month per partition. Filter by UTC range for older files."
+  },
+  "filteredIndex": {
+    "zh": "按目前條件讀取相關月份。",
+    "en": "Showing the months matching your filters."
+  },
+  "refreshCatalog": {
+    "zh": "更新目錄",
+    "en": "Refresh files"
+  },
+  "indexUpdated": {
+    "zh": "目錄更新",
+    "en": "Catalog updated"
+  },
+  "latestBoundary": {
+    "zh": "最近的資料時間界線",
+    "en": "Latest data boundary"
   }
 }

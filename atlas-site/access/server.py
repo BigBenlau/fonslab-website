@@ -144,7 +144,7 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
         response.headers["X-Content-Type-Options"] = "nosniff"
         # Preview HTML must send its origin with the cross-host download form.
         response.headers["Referrer-Policy"] = "strict-origin" if request.endpoint == "page" else "no-referrer"
-        if request.path == "/archive/catalog.json":
+        if request.endpoint in ("catalog", "inventory"):
             response.headers["Access-Control-Allow-Origin"] = "*"
             response.headers["Cache-Control"] = "no-cache"
         return response
@@ -364,6 +364,23 @@ def create_app(*, origin=None, database=None, published=None, accelerated=None, 
             # a fresh token, even if the original token is still valid.
             db.executemany("INSERT INTO pass_networks VALUES(?,?)", [(key, name) for name in networks])
         return jsonify(token=token, expiresAt=iso(expires))
+
+    @app.get("/archive/summary.json")
+    @app.get("/archive/indexes/<network>/<dataset>/<scope>/<month>.json")
+    def inventory(network=None, dataset=None, scope=None, month=None):
+        # Only explicitly shaped public index routes may bypass file authorization.
+        if network is None:
+            path = published / "summary.json"
+        else:
+            if ((network, dataset) not in SERIES or not re.fullmatch("[a-z0-9][a-z0-9-]{0,79}", scope)
+                    or not re.fullmatch(r"([0-9]{4}-[0-9]{2}|legacy)", month)):
+                abort(404)
+            path = published / "indexes" / network / dataset / scope / (month + ".json")
+        if network is None and not path.exists() and not (published / "catalog.json").exists():
+            return jsonify(formatVersion=1, series=[], invalid=0, updatedAt=None)
+        if path.resolve() != path or not path.is_file():
+            abort(404)
+        return send_file(path, mimetype="application/json", conditional=True)
 
     @app.get("/archive/catalog.json")
     def catalog():

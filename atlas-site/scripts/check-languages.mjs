@@ -6,8 +6,11 @@ const read = (path) => readFileSync(path, "utf8");
 // Only release metadata belongs on the public static host, even with an empty catalog.
 function checkPublicArchive(directory) {
   const entries = readdirSync(directory, { withFileTypes: true });
-  assert(entries.length === 1 && entries[0].name === "catalog.json" && entries[0].isFile(),
-    "Only catalog.json may be deployed in " + directory + ". Keep paid files in private storage.");
+  assert.deepEqual(entries.map(e => e.name).sort(), ["catalog.json", "summary.json"]);
+  assert(entries.every(e => e.isFile()), "Keep paid files and symbolic links out of " + directory);
+  assert.deepEqual(JSON.parse(read(join(directory, "summary.json"))),
+    { formatVersion:1, series:[], invalid:0, updatedAt:null }, "Static summaries must remain empty");
+  assert.deepEqual(JSON.parse(read(join(directory,"catalog.json"))), {formatVersion:1, releases:[]});
 }
 checkPublicArchive("public/archive");
 const copy = JSON.parse(read("lib/copy.json"));

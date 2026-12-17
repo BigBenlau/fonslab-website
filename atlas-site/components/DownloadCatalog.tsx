@@ -72,17 +72,22 @@ function CoverageReport({files, t, query, windows, warnOnly}: {
 }
 
 export function Availability({ locale, dataset }: { locale: Locale; dataset: Dataset }) {
-  const { releases, error } = useCatalog();
+  const { releases, groups, error } = useCatalog();
+  const inventory = groups?.filter(g => g.dataset === dataset.id && g.network === dataset.network);
+  const missing = inventory?.reduce((n,g) => n+g.missing,0) ?? 0;
   const t = labels(locale);
   const files = releases?.filter(r => r.dataset === dataset.id && r.network === dataset.network) ?? [];
   const times = files.map(recordTime).filter((v): v is string => !!v).sort((a,b) => timeKey(a).localeCompare(timeKey(b)));
-  const end = files[0]?.endUtc && dataset.id !== "abci-state" ? files[0].endUtc : times[times.length - 1];
-  const gaps = files.filter(r => r.gaps.length).length;
-  const latest = files.map(r => r.publishedAt).filter((v): v is string => !!v).sort().at(-1);
+  const first = inventory?.map(g => g.first).filter(Boolean).sort()[0] ?? times[0];
+  const count = inventory?.reduce((n,g) => n+g.count,0) ?? files.length;
+  const end = inventory ? inventory.map(g => g.end).sort().at(-1) : files[0]?.endUtc && dataset.id !== "abci-state" ? files[0].endUtc : times[times.length - 1];
+  const gaps = inventory?.reduce((n,g) => n+g.partial,0) ?? files.filter(r => r.gaps.length).length;
+  const latest = (inventory ?? files).map(r => r.publishedAt).filter((v): v is string => !!v).sort().at(-1);
   return <div className="availability" role="status">
-    <strong>{error ? t.statusError : releases === null ? t.loading : !files.length ? t.guideUnavailable :
-      files.length === 1 ? t.statusSingle : t.statusCounts.replace("{count}", String(files.length))}</strong>
-    {times.length > 0 && <p>{t.publishedSpan} · {displayTime(times[0])}{times[0] !== end && " – " + displayTime(end)} UTC</p>}
+    <strong>{error ? t.statusError : releases === null ? t.loading : !count ? t.guideUnavailable :
+      count === 1 ? t.statusSingle : t.statusCounts.replace("{count}", String(count))}</strong>
+    {first && end && <p>{t.publishedSpan} · {displayTime(first)}{first !== end && " – " + displayTime(end)} UTC</p>}
+    {missing > 0 && <p className="warning">{t.missingHours} {missing}</p>}
     {latest && <p>{t.recent} · {displayTime(latest)} UTC</p>}
     {gaps > 0 && <p className="warning">{t.statusGaps.replace("{count}", String(gaps))}</p>}
     <CoverageReport files={files} t={t} warnOnly/>
@@ -189,7 +194,7 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
   const dataset = fixed?.id ?? series.find(d => d.id === query.get("dataset"))?.id ?? "";
   const section = network || series.find(d => d.id === dataset)?.network;
   const snapshot = dataset === "abci-state";
-  const { releases, invalid, error, retry } = useCatalog();
+  const { releases, invalid, error, retry, groups, total, loading, updated } = useCatalog();
   const [limit, setLimit] = useState(20);
   const { canDownload, user } = useAccess();
   const [expandedFilters, setExpandedFilters] = useState(false);
@@ -220,6 +225,7 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
       else url.searchParams.delete(key);
     }
     window.history.replaceState(null, "", url);
+    window.dispatchEvent(new Event("atlas-filters"));
     setLimit(20);
   }
   const mode = snapshot && (value("at") || value("mode") === "at") ? "at"
@@ -232,7 +238,11 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
   const changeWindow = (key: "day" | "through" | "hour", next: string) =>
     update({ height: "", at: "", since: "", until: "", [key]: next });
   const files = (releases ?? []).filter(r => (!network || r.network === network) && (!dataset || r.dataset === dataset));
-  const scopes = Array.from(new Set(files.map(r => r.scope))).sort();
+  const inventory = groups?.filter(g => (!network || g.network === network) && (!dataset || g.dataset === dataset));
+  const scopes = Array.from(new Set((inventory ?? files).map(r => r.scope))).sort();
+  const latestOnly = !["day","through","hour","since","until","height","at"].some(k => value(k));
+  const windows = inventory?.map(g => ({ ...g, first:latestOnly && g.dataset !== "abci-state" ?
+    [g.first,g.months[0].month+"-01T00:00:00Z"].sort().at(-1)! : g.first }));
   const { matches, invalidRange } = filterFiles(files, query, snapshot);
   const eligible = matches.filter(r => canDownload(r.network));
   const visible = matches.slice(0,limit).filter(r => canDownload(r.network));
@@ -249,9 +259,9 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
     <button className="button secondary" onClick={retry}>{t.retry}</button></div>;
   if (!releases) return <p className="catalog-state" role="status">{t.loading}</p>;
   return <section className="archive" aria-label={t.downloads}>
-    {files.length > 0 && <AccessNotice t={t} network={section}/>}
+    {(inventory ?? files).length > 0 && <AccessNotice t={t} network={section}/>}
     {invalid > 0 && <p className="notice warning" role="alert">{t.invalidEntries.replace("{count}", String(invalid))}</p>}
-    {!releases.length ? <div className="catalog-state" role="status">
+    {!total ? <div className="catalog-state" role="status">
       <h2>{t.empty}</h2><p>{t.emptyBody}</p>
       <div className="actions"><Link className="text-link" href={dictionary}>{t.readDocs}</Link>
         <Link className="text-link" href={root + "guide/"}>{t.guide}</Link></div>
@@ -302,12 +312,17 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
         <button type="button" className="text-link" onClick={reset}>{t.clear}</button>
         </div>
       </div>
+      {!!groups?.length && <div className="index-note">
+        <span>{loading ? t.loading : latestOnly ? t.monthLimit : t.filteredIndex}</span>
+        <button type="button" className="text-link" onClick={retry}>{t.refreshCatalog}</button>
+        {updated && <small>{t.indexUpdated} · {displayTime(updated)} UTC</small>}
+      </div>}
       {snapshot && files.some(r => !r.snapshotTimeUtc) && <p className="notice">{t.legacyHint}</p>}
-      {!invalidRange && <CoverageReport files={files} t={t} query={query}/>}
-      {picked.length !== selected.size && <p className="notice warning" role="status">{t.selectionStale} <button className="text-link" onClick={() => save(new Map())}>{t.resetSelection}</button></p>}
-      {picked.length > 0 && <Selection t={t} files={picked} clear={() => save(new Map())}/>}
-      {!matches.length ? <div className="catalog-state" role="status">
-        {!files.length && (network || dataset) ? <>
+      {!loading && !invalidRange && <CoverageReport files={files} t={t} query={query} windows={windows}/>}
+      {!loading && picked.length !== selected.size && <p className="notice warning" role="status">{t.selectionStale} <button className="text-link" onClick={() => save(new Map())}>{t.resetSelection}</button></p>}
+      {!loading && picked.length > 0 && <Selection t={t} files={picked} clear={() => save(new Map())}/>}
+      {loading ? <p role="status">{t.loading}</p> : !matches.length ? <div className="catalog-state" role="status">
+        {!(inventory ?? files).length && (network || dataset) ? <>
           <h3>{t.guideUnavailable}</h3><p>{dataset ? t.unpublished : t.statusNone}</p>
           <Link className="text-link" href={dictionary}>{t.readDocs}</Link>
         </> : <>

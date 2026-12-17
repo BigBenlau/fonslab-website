@@ -14,7 +14,7 @@ export function DataPage({ locale }: { locale: Locale }) {
         <h1>{t.downloadTitle}</h1>
         <p>{t.downloadIntro} <Link className="text-link" href={basePath(locale) + "guide/"}>{t.guide}</Link> · <Link className="text-link" href={basePath(locale) + "docs/#replay"}>{t.replayGuide}</Link></p>
       </header>
-      <CatalogProvider><Suspense fallback={<p className="catalog-state">{t.loading}</p>}>
+      <CatalogProvider browse><Suspense fallback={<p className="catalog-state">{t.loading}</p>}>
         <DownloadCatalog locale={locale} />
       </Suspense></CatalogProvider>
       <noscript><p><a className="text-link" href={catalogUrl}>{t.staticCatalog}</a></p></noscript>

@@ -87,13 +87,14 @@ export function DownloadGuide({ locale }: { locale: Locale }) {
 function GuideBody({ locale }: { locale: Locale }) {
   const root = basePath(locale);
   const t = labels(locale);
-  const { releases, invalid, error, retry } = useCatalog();
+  const { releases, invalid, groups, error, retry } = useCatalog();
   const chapters = [
     ["datasets", t.guideChoose], ["browser", t.guideBrowser], ["terminal", t.guideShell],
     ["verify", t.guideVerify], ["ethereum-check", t.ethTutorial], ["catalog", t.guideCatalog],
   ];
   const counts = new Map<string, number>();
-  for (const r of releases ?? []) counts.set(r.dataset, (counts.get(r.dataset) ?? 0) + 1);
+  if (groups) for (const g of groups) counts.set(g.dataset, (counts.get(g.dataset) ?? 0) + g.count);
+  else for (const r of releases ?? []) counts.set(r.dataset, (counts.get(r.dataset) ?? 0) + 1);
   function fileCount(dataset: string) {
     const count = counts.get(dataset);
     if (!count) return t.guideUnavailable;

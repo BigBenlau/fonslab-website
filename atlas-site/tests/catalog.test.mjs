@@ -173,3 +173,18 @@ test("L4 selection reports the first missing bridge independently for each strea
   assert.equal(missingBridges([a,next])[1].count,2);
   assert.deepEqual(missingBridges([a,next,prev,...[next,prev].map(r => ({...r,dataset:"order-statuses"}))]),[]);
 });
+
+import { chooseMonths, parseSummary, selectedParts } from "../lib/inventory.ts";
+test("summary validates samples and limits requests to relevant months and prior checkpoints", () => {
+  const dec = {month:"2026-12",first:a.snapshotTimeUtc,count:1,low:a.snapshotHeight,high:a.snapshotHeight,sha256:"1".repeat(64)};
+  const nov = {...dec,month:"2026-11",first:"2026-11-30T23:59:50Z",low:500, high:600};
+  const group = {network:a.network,dataset:a.dataset,scope:a.scope,months:[dec,nov],count:2,partial:0,missing:0,latest:a};
+  const summary = {formatVersion:1,updatedAt:a.publishedAt,series:[group],invalid:0};
+  assert.equal(parseSummary(summary,datasets).series.length,1);
+  assert.throws(() => parseSummary({...summary,series:[{...group,scope:"../bad"}]},datasets));
+  assert.deepEqual(chooseMonths(group,new URLSearchParams({at:"2026-12-01T00:01"})),[nov]);
+  assert.deepEqual(chooseMonths(group,new URLSearchParams({height:"510"})),[nov]);
+  assert.deepEqual(chooseMonths(group,new URLSearchParams()),[dec]);
+  assert.deepEqual(chooseMonths(group,new URLSearchParams({since:"2026-11-30T23:12",until:"2026-12-01T00:00"})),[nov]);
+  assert.deepEqual(selectedParts([group],new URLSearchParams({network:"ethereum"})),[]);
+});
