@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Copy, Download } from "lucide-react";
 import { AccessNotice, useAccess } from "./Account";
+import { downloadCommand } from "@/lib/download";
 import { newestFirst } from "@/lib/catalog";
 import { archiveBaseUrl, catalogUrl } from "@/lib/archive";
 import datasets from "@/lib/datasets.json";
@@ -72,7 +73,8 @@ function Terminal({ releases, locale }: { releases: Release[]; locale: Locale })
           </select>
         </label>
       </>}
-      <Command key={url} command={command} locale={locale} />
+      {file ? <Command key={url} command={downloadCommand(file, url)} locale={locale} /> :
+        <><p>{t.templateOnly}</p><pre><code>{command}</code></pre></>}
       {file && <p className="guide-hash">SHA-256 <code>{file.sha256}</code></p>}
     </section>
   );

@@ -248,8 +248,8 @@
     "en": "Historical data downloads"
   },
   "downloadIntro": {
-    "zh": "Ethereum 紀錄與 HyperCore 事件按 UTC 小時分檔，每份 ZIP 只含一項資料集。ABCI State 可按快照所在的小時或區塊高度查找。",
-    "en": "Ethereum records and HyperCore events are split by UTC hour, with one dataset per ZIP. Find ABCI State snapshots by UTC hour or block height."
+    "zh": "Ethereum 與 HyperCore 事件按 UTC 小時分檔。ABCI State 按區塊高度查找。",
+    "en": "Ethereum records and HyperCore events are hourly in UTC. Find ABCI State by block height."
   },
   "staticCatalog": {
     "zh": "查看原始檔案目錄",
@@ -488,16 +488,16 @@
     "en": "With access active, select “Download ZIP”. Expand the details and download manifest.json to record sha256 and memberSha256. If nothing matches, check the UTC window and publication status."
   },
   "guideCurl": {
-    "zh": "在「我的帳號」產生有效期 15 分鐘的權杖。在 Bash 或 Zsh 執行第一行指令，貼上權杖後按 Enter。選取檔案，或將 ZIP_URL 換成從檔案詳情複製的連結。在空白資料夾執行 curl，完成後用 unset ATLAS_TOKEN 清除權杖。",
-    "en": "In My account, generate a 15-minute token. In Bash or Zsh, run the first command, paste the token and press Enter. Select a file or replace ZIP_URL with a link copied from its details. Run curl in an empty folder. Clear the token with unset ATLAS_TOKEN when finished."
+    "zh": "在「我的帳號」產生有效期 15 分鐘的權杖。在 Bash 或 Zsh 執行第一行後貼上權杖。選檔後在空白目錄執行 curl 和 SHA-256 核對指令。若收到 409，重新核對清單後從頭下載。完成後執行 unset ATLAS_TOKEN。",
+    "en": "Generate a 15-minute token in My account. Run the first line in Bash or Zsh and paste the token. Choose a file and run the curl and SHA-256 commands in an empty directory. For HTTP 409, check the catalog and restart the download. Finish with unset ATLAS_TOKEN."
   },
   "guideLatest": {
     "zh": "使用最新一份涵蓋完整的 ZIP",
     "en": "Use the latest complete ZIP"
   },
   "guideCustom": {
-    "zh": "使用目錄中的其他網址",
-    "en": "Use a URL from the catalog"
+    "zh": "選擇已授權的檔案",
+    "en": "Choose an eligible file"
   },
   "guideLive": {
     "zh": "選取資料集及分區中高度最高的完整快照，或最近的完整時段，下載前核對高度或 UTC 時段。",
@@ -1148,8 +1148,8 @@
     "en": "ABCI State Snapshots"
   },
   "guideMulti": {
-    "zh": "勾選檔案即可查看總大小。僅勾選已開通網路的檔案時，可匯出含連結和 SHA-256 校驗碼的 JSON 清單，或複製網址及 curl 指令。匯出的清單及指令均不含登入憑證。",
-    "en": "Select files to see the total size. Select only active networks to export links and SHA-256 checksums in JSON or copy URLs and curl commands. The exported list and commands contain no credentials."
+    "zh": "可選取畫面中的已授權檔案或所有符合條件的已授權檔案。匯出的 JSON 包含網址及 SHA-256 校驗碼，不含登入憑證。",
+    "en": "Select visible or all eligible files. Exported JSON includes URLs and SHA-256 checksums without credentials."
   },
   "findSnapshot": {
     "zh": "查找 ABCI State 快照",
@@ -1426,5 +1426,57 @@
   "healthNote": {
     "zh": "按分區核對已知首末時段，包含零筆檔案。範圍以外的供應情況尚未確認。",
     "en": "Each partition is checked between known boundaries, including zero-record files. Availability outside those boundaries is unconfirmed."
+  },
+  "filters": {
+    "zh": "篩選條件",
+    "en": "Filters"
+  },
+  "timeMode": {
+    "zh": "查找方式",
+    "en": "Find by"
+  },
+  "between": {
+    "zh": "連續時段",
+    "en": "Time range"
+  },
+  "dailyMode": {
+    "zh": "日期與每日指定小時",
+    "en": "Dates and recurring hour"
+  },
+  "latestAt": {
+    "zh": "指定時間之前的最近快照",
+    "en": "Latest snapshot at or before"
+  },
+  "selectEligible": {
+    "zh": "選取符合條件的已授權檔案",
+    "en": "Select all eligible files"
+  },
+  "selectShown": {
+    "zh": "選取本頁",
+    "en": "Select visible"
+  },
+  "lockedCount": {
+    "zh": "尚未開通",
+    "en": "Locked"
+  },
+  "selectionStale": {
+    "zh": "部分選項已更正、未載入或權限已變動，請重新核對。",
+    "en": "Some selections changed, are not loaded or are no longer authorized. Review your files."
+  },
+  "templateOnly": {
+    "zh": "指令範本，請以已授權的 ZIP 網址取代 ZIP_URL。",
+    "en": "Template only. Replace ZIP_URL with an authorized ZIP URL."
+  },
+  "verifyLocal": {
+    "zh": "檔案有更正時，請勿續傳舊檔。",
+    "en": "Restart from a fresh file after a correction."
+  },
+  "bridgeWarning": {
+    "zh": "L4 重播缺少或須核對的銜接檔案",
+    "en": "Missing or partial L4 replay inputs"
+  },
+  "affected": {
+    "zh": "涉及小時數",
+    "en": "Hours affected"
   }
 }

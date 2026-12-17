@@ -155,3 +155,21 @@ test("coverage counts missing ZIPs separately from partial, empty and unrelated 
   assert.equal(continuity(hours,new URLSearchParams({hour:"01"}))[0].count,0);
   assert.deepEqual(continuity([...hours,timed("ethereum",at(1),at(2))])[0].missing,[]);
 });
+
+import { missingBridges } from "../lib/replay.ts";
+test("newer event hours outrank older snapshots; continuous ranges cross midnight", () => {
+  const at = i => new Date(Date.UTC(2026,11,1,i)).toISOString().replace(".000Z","Z");
+  const hours = [22,23,24,25,26].map(i => timed("ethereum",at(i),at(i+1)));
+  const mixed = files(...hours,b,a,c,legacy);
+  assert.equal(mixed[0],hours[4]);
+  assert.equal(mixed.at(-1),legacy);
+  assert.deepEqual(select(mixed,{since:"2026-12-01T23:15",until:"2026-12-02T02:00"},false).matches,
+                   [hours[3],hours[2],hours[1]]);
+});
+test("L4 selection reports the first missing bridge independently for each stream", () => {
+  const next = timed("hypercore","2026-12-01T10:00:00Z","2026-12-01T11:00:00Z");
+  const prev = timed("hypercore","2026-12-01T09:00:00Z","2026-12-01T10:00:00Z");
+  assert.equal(missingBridges([a,next])[0].missing,"2026-12-01 09:00 UTC");
+  assert.equal(missingBridges([a,next])[1].count,2);
+  assert.deepEqual(missingBridges([a,next,prev,...[next,prev].map(r => ({...r,dataset:"order-statuses"}))]),[]);
+});

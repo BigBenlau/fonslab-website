@@ -30,7 +30,7 @@ export function useAccess() {
 
 const paymentUrl = process.env.NEXT_PUBLIC_PAYMENT_URL?.trim();
 const apiErrors = {
-  unlisted: "memberUnavailable", code: "codeError",
+  denied: "memberCheck", unlisted: "memberUnavailable", code: "codeError",
   credentials: "memberCredentials", registration: "memberConflict", signin: "memberSession",
   invalid: "memberInvalid", limited: "memberLimited", missing: "memberChanged", changed: "memberChanged",
 } as const;
@@ -197,7 +197,31 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
       // A normal form lets the browser stream the attachment directly from the archive host.
       const form = document.createElement("form");
       form.method = "post";
-      form.action = archiveBaseUrl + resource;
+      // Keep the research page open on an expired ticket or changed file.
+      // No credentials enter the URL. The archive reports errors only to its
+      // configured site. A successful attachment stays a native streamed download.
+      const frame = document.createElement("iframe");
+      frame.hidden = true;
+      frame.name = "atlas-" + crypto.randomUUID();
+      const target = new URL(archiveBaseUrl + resource, window.location.href);
+      target.searchParams.set("frame", "1");
+      form.action = target.href;
+      form.target = frame.name;
+      document.body.append(frame);
+      const cleanup = () => {
+        window.removeEventListener("message", handle);
+        window.clearTimeout(timer);
+        frame.remove();
+      };
+      const handle = (event: MessageEvent) => {
+        if (event.source !== frame.contentWindow || event.origin !== target.origin
+          || typeof event.data?.atlasError !== "string") return;
+        cleanup();
+        open();
+        setError(message(new Error(event.data.atlasError)));
+      };
+      const timer = window.setTimeout(cleanup, 120_000);
+      window.addEventListener("message", handle);
       const input = document.createElement("input");
       input.type = "hidden";
       input.name = "ticket";
@@ -285,7 +309,9 @@ export function AccountProvider({ children, locale }: { children: ReactNode; loc
             <button className="text-link" disabled={busy} onClick={() => void act("logout")}>{t.signOut}</button>
           </div>
         </>}
-      {!offline && error && <p className="warning" role="alert">{t[error]}</p>}
+      {!offline && error && <div className="warning" role="alert"><p>{t[error]}</p>
+        {error === "memberChanged" && <button className="text-link" onClick={() => window.location.reload()}>{t.retry}</button>}
+      </div>}
     </dialog>
   </Account.Provider>;
 }

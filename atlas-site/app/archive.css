@@ -148,3 +148,43 @@
 .coverage-report summary { cursor: pointer; font-weight: 600; }
 .coverage-report small { display: block; margin-top: .6rem; line-height: 1.6; color: var(--body); }
 .selection-bar .coverage-report { flex-basis: 100%; margin: 0; padding: .4rem; }
+/* The first two fields remain visible at narrow widths. Secondary constraints
+   are a single disclosure, with the same inputs and URL state on desktop. */
+.archive-toolbar { display: flex; gap: .8rem; align-items: center; justify-content: space-between; margin: 1.4rem 0 .95rem; flex-wrap: wrap; }
+.archive-toolbar h2 { margin: 0; font-size: clamp(1.6rem, 2.5vw, 2.2rem); color: var(--forest); }
+.archive-toolbar .text-link { font-size: .88rem; margin-left: auto; }
+.archive-options { display: contents; }
+.filter-toggle { display:none; }
+.archive input[type=checkbox]:disabled { opacity: .4; cursor: not-allowed; }
+.archive .archive-count label { min-height: 2.75rem; }
+.archive .coverage-report { font-size: .88rem; }
+.archive > .coverage-report { margin: .8rem 0; background: transparent; padding: 0 .1rem; }
+.archive > .coverage-report summary { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; min-height: 44px; cursor: pointer; }
+.archive > .coverage-report summary::-webkit-details-marker {display:none;}
+.archive > .coverage-report > summary::after { content: "+"; margin-left: auto; font: 1.4rem var(--sans); }
+.archive > .coverage-report[open] > summary::after {content: "−";}
+.archive .archive-filters { margin-bottom: .8rem; }
+.archive .archive-filters input[type=datetime-local] { padding-inline:.4rem; font-size:.94rem; }
+.archive .archive-filters .text-link { min-height:44px; }
+@media (max-width: 960px) {
+  .workspace-page .page-intro { padding-block: 2rem 1.35rem; }
+  .workspace-page .page-intro > p:last-child { font-size: 1rem; line-height: 1.56; }
+  .workspace-page .page-intro h1 { font-size:clamp(2rem,7.5vw,2.8rem); margin-block: .6rem; }
+  .archive-options { display:none; }
+  .is-expanded .archive-options { display:contents; }
+  .filter-toggle { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; padding:.45rem .8rem;
+    min-height:44px; font-size:.9rem; color:var(--forest); border-radius:2rem; background:transparent; border:1px solid var(--sage); }
+  .filter-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
+  .archive-toolbar { margin-block:.7rem; gap:.4rem; }
+  .archive-toolbar .text-link { display:none; }
+  .archive-toolbar h2 { font-size:1.42rem; }
+  .archive .access-notice { margin:0 0 1rem; padding:.8rem 1rem; grid-template-columns:1fr auto; align-items:center; }
+  .archive .access-notice > svg, .archive .access-notice strong + p { display:none; }
+  .archive .access-notice .button { grid-column:auto; padding:.55rem 1rem; min-height:44px; }
+  .archive .access-notice .member-grants + p {display:none;}
+  .archive .archive-count { margin-block: .5rem; gap:.35rem .75rem; }
+  .archive input[type=checkbox] { width:24px; height:24px; }
+  .archive .file-row > tr:first-child {grid-template-columns:24px minmax(0,1fr) auto;}
+  .archive-filters:has(> .archive-options:first-child):not(.is-expanded) {display:none;}
+  .archive .archive-filters input[type=datetime-local] { font-size:1rem; }
+}

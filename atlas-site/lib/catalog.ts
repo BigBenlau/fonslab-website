@@ -52,9 +52,11 @@ export function recordTime(r: Release) {
 }
 
 export function newestFirst(a: Release, b: Release) {
-  if (a.snapshotHeight !== undefined && b.snapshotHeight !== undefined) return b.snapshotHeight - a.snapshotHeight;
-  if (a.snapshotHeight !== undefined || b.snapshotHeight !== undefined) return a.snapshotHeight !== undefined ? -1 : 1;
-  return b.startUtc.localeCompare(a.startUtc);
+  // Mixed catalogs have one total order. Unknown legacy times stay below dated
+  // files and never substitute a publication time for the source block time.
+  return timeKey(recordTime(b)).localeCompare(timeKey(recordTime(a)))
+    || (b.snapshotHeight ?? -1) - (a.snapshotHeight ?? -1)
+    || a.path.localeCompare(b.path);
 }
 
 export function nearestSnapshot(files: Release[], at: string) {

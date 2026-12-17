@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronDown, Copy, Check } from "lucide-react";
@@ -9,6 +9,8 @@ import { archiveBaseUrl } from "@/lib/archive";
 import { useCatalog, type Release } from "@/lib/useCatalog";
 import { recordTime, timeKey } from "@/lib/catalog";
 import { continuity, type Span } from "@/lib/coverage";
+import { missingBridges } from "@/lib/replay";
+import { downloadCommand } from "@/lib/download";
 import { filterFiles } from "@/lib/filter";
 import { basePath, labels, networkNames, type Labels, type Locale } from "@/lib/i18n";
 import datasets from "@/lib/datasets.json";
@@ -52,8 +54,10 @@ function CoverageReport({files, t, query, windows, warnOnly}: {
 }) {
   const spans = continuity(files, query, windows).filter(s => !warnOnly || s.missing.length || s.partial);
   if (!spans.length) return null;
-  return <div className="coverage-report">
-    <strong>{warnOnly ? t.selectedGaps : t.periodHealth}</strong>
+  const issues = spans.reduce((n,s) => n + s.expected - s.count + s.partial,0);
+  return <details className="coverage-report" open={issues > 0}>
+    <summary className={issues ? "warning" : ""}>{warnOnly ? t.selectedGaps : t.periodHealth}
+      {issues > 0 && <> · {t.affected} {issues}</>}</summary>
     {spans.map(s => <div key={s.network+s.dataset+s.scope}>
       <span>{datasets.find(d => d.id === s.dataset)?.title} · {s.scope}　{t.present} {s.count}/{s.expected}</span>
       {s.empty > 0 && <span> · {t.zeroHours} {s.empty}</span>}
@@ -64,7 +68,7 @@ function CoverageReport({files, t, query, windows, warnOnly}: {
       </details>}
     </div>)}
     {!warnOnly && <small>{t.healthNote}</small>}
-  </div>;
+  </details>;
 }
 
 export function Availability({ locale, dataset }: { locale: Locale; dataset: Dataset }) {
@@ -134,11 +138,13 @@ function Selection({ files, t, clear }: { files: Release[]; t: Labels; clear: ()
   return <div className="selection-bar">
     <strong>{t.selection} {files.length} · {size(files.reduce((sum,r) => sum + r.bytes, 0))}</strong>
     <CoverageReport files={files} t={t} warnOnly/>
+    {missingBridges(files).map(issue => <span className="warning" key={issue.scope+issue.dataset}>
+      {t.bridgeWarning} · {issue.scope} · {datasets.find(d => d.id === issue.dataset)?.title ?? issue.dataset} · {issue.missing} ({issue.count})
+    </span>)}
     {paid ? <>
       <button className="button secondary" onClick={exportList}>{t.citationList}</button>
       <CopyText t={t} label={t.copyUrls} value={() => files.map(absolute).join("\n")}/>
-      <CopyText t={t} label={t.copyCommands} value={() => files.map(r =>
-        "curl --fail --retry 3 -H \"Authorization: Bearer $ATLAS_TOKEN\" --output '" + filename(r) + "' '" + absolute(r).replaceAll("'", "%27") + "'").join("\n")}/>
+      <CopyText t={t} label={t.copyCommands} value={() => files.map(r => downloadCommand(r, absolute(r))).join("\n\n")}/>
     </> : <>
       {user && <span className="warning">{t.memberSelection}</span>}
       <button className="button secondary" onClick={open}>{user ? t.memberDownload : t.signIn}</button>
@@ -151,11 +157,12 @@ function FileRow({ r, t, locale, snapshot, checked, toggle }: {
   r: Release; t: Labels; locale: Locale; snapshot: boolean; checked: boolean; toggle: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const { canDownload } = useAccess();
   const title = datasets.find(d => d.network === r.network && d.id === r.dataset)!.title;
   const point = r.snapshotHeight !== undefined;
   return <tbody className="file-row">
     <tr>
-      <td className="choose-file"><input type="checkbox" aria-label={filename(r)} checked={checked} onChange={toggle}/></td>
+      <td className="choose-file"><input type="checkbox" aria-label={filename(r)} disabled={!canDownload(r.network)} checked={checked} onChange={toggle}/></td>
       <td className="file-title">{snapshot ? <strong>{r.snapshotHeight}</strong> :
         <><Link href={basePath(locale) + "datasets/" + r.network + "/" + r.dataset + "/"} lang="en">{title}</Link>
           <small>{networkNames[r.network]} · {r.scope}</small>{point && <small>{t.snapshotHeight} {r.snapshotHeight}</small>}</>}</td>
@@ -171,7 +178,7 @@ function FileRow({ r, t, locale, snapshot, checked, toggle }: {
   </tbody>;
 }
 
-const keys = ["network", "dataset", "scope", "day", "hour", "through", "height", "at", "since", "until", "coverage"];
+const keys = ["mode", "network", "dataset", "scope", "day", "hour", "through", "height", "at", "since", "until", "coverage"];
 export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dataset }) {
   const t = labels(locale);
   const root = basePath(locale);
@@ -184,7 +191,27 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
   const snapshot = dataset === "abci-state";
   const { releases, invalid, error, retry } = useCatalog();
   const [limit, setLimit] = useState(20);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { canDownload, user } = useAccess();
+  const [expandedFilters, setExpandedFilters] = useState(false);
+  const [selection, setSelection] = useState<{key: string; files: Map<string,string>}>({key:"", files:new Map()});
+  // Only path + digest survive a language switch. Never trust stored metadata,
+  // restore a different account’s choices, or silently select a replacement ZIP.
+  const storage = user ? "atlas-selection:" + user.accountId : "";
+  const selected = selection.key === storage ? selection.files : new Map<string,string>();
+  useEffect(() => {
+    if (!storage) return;
+    const timer = setTimeout(() => {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storage) ?? "[]");
+        if (Array.isArray(saved)) setSelection({key:storage, files:new Map(saved)});
+      } catch { /* Storage may be unavailable in private browsing. */ }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [storage]);
+  function save(files: Map<string,string>) {
+    setSelection({key:storage, files});
+    try { if (storage) sessionStorage.setItem(storage, JSON.stringify([...files])); } catch { /* In-memory selection still works. */ }
+  }
   const value = (key: string) => query.get(key) ?? "";
   function update(changes: Record<string, string>) {
     const url = new URL(window.location.href);
@@ -195,20 +222,27 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
     window.history.replaceState(null, "", url);
     setLimit(20);
   }
+  const mode = snapshot && (value("at") || value("mode") === "at") ? "at"
+    : snapshot && (value("height") || value("mode") === "height") ? "height"
+    : value("day") || value("through") || value("hour") || value("mode") === "daily" ? "daily" : "range";
+  const timeKeys = {day:"", through:"", hour:"", height:"", at:"", since:"", until:""};
   const reset = () => update(Object.fromEntries(keys.map(k => [k, ""])));
   const changeSeries = (changes: Record<string, string>) =>
-    update({ scope: "", coverage: "", height: "", at: "", since: "", until: "", ...changes });
+    update({ scope:"", coverage:"", height:"", at:"", mode:mode === "daily" ? "daily" : "", ...changes });
   const changeWindow = (key: "day" | "through" | "hour", next: string) =>
     update({ height: "", at: "", since: "", until: "", [key]: next });
   const files = (releases ?? []).filter(r => (!network || r.network === network) && (!dataset || r.dataset === dataset));
   const scopes = Array.from(new Set(files.map(r => r.scope))).sort();
   const { matches, invalidRange } = filterFiles(files, query, snapshot);
-  const all = matches.length > 0 && matches.every(r => selected.has(r.path));
-  const picked = (releases ?? []).filter(r => selected.has(r.path));
+  const eligible = matches.filter(r => canDownload(r.network));
+  const visible = matches.slice(0,limit).filter(r => canDownload(r.network));
+  const checked = (r: Release) => selected.get(r.path) === r.sha256 && canDownload(r.network);
+  const all = eligible.length > 0 && eligible.every(checked);
+  const picked = (releases ?? []).filter(checked);
   function select(rows: Release[], checked: boolean) {
-    const next = new Set(selected);
-    rows.forEach(r => { if (checked) next.add(r.path); else next.delete(r.path); });
-    setSelected(next);
+    const next = new Map(selected);
+    rows.forEach(r => { if (checked) next.set(r.path, r.sha256); else next.delete(r.path); });
+    save(next);
   }
   const dictionary = root + "docs/" + (section ? "#" + section + (dataset ? "-" + dataset : "") : "");
   if (error) return <div className="catalog-state" role="alert"><p>{t.error}</p>
@@ -222,7 +256,13 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
       <div className="actions"><Link className="text-link" href={dictionary}>{t.readDocs}</Link>
         <Link className="text-link" href={root + "guide/"}>{t.guide}</Link></div>
     </div> : <>
-      <div className={snapshot ? "archive-filters snapshot-filters" : "archive-filters"}>
+      <div className="archive-toolbar">
+        <h2>{snapshot ? t.snapshotListing : t.published}</h2>
+        <Link className="text-link" href={dictionary}>{t.docs}</Link>
+        <button type="button" className="filter-toggle" onClick={() => setExpandedFilters(!expandedFilters)}
+          aria-controls="archive-tools" aria-expanded={expandedFilters}>{t.filters}{keys.some(k => value(k) && !["network","dataset"].includes(k)) ? " •" : ""}<ChevronDown size={15}/></button>
+      </div>
+      <div id="archive-tools" className={"archive-filters" + (expandedFilters ? " is-expanded" : "")}>
         {!fixed && <>
           <label>{t.network}<select name="network" value={network} onChange={e => changeSeries({ network: e.target.value, dataset: "" })}>
             <option value="">{t.allNetworks}</option>{Object.entries(networkNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -231,33 +271,41 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
             <option value="">{t.allDatasets}</option>{series.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
           </select></label>
         </>}
+        <div className="archive-options">
         {!snapshot && <label>{t.scope}<select name="scope" value={value("scope")} onChange={e => update({ scope: e.target.value })}>
           <option value="">{t.allScopes}</option>{scopes.map(s => <option key={s} value={s}>{s}</option>)}
         </select></label>}
         {!snapshot && <label>{t.bounds}<select name="coverage" value={value("coverage")} onChange={e => update({ coverage: e.target.value })}>
           <option value="">{t.allCoverage}</option><option value="complete">{t.complete}</option><option value="partial">{t.partial}</option>
         </select></label>}
+        <label>{t.timeMode}<select name="mode" value={mode} onChange={e => update({...timeKeys, mode:e.target.value})}>
+          <option value="range">{t.between}</option>
+          {snapshot && <><option value="at">{t.latestAt}</option><option value="height">{t.snapshotHeight}</option></>}
+          <option value="daily">{t.dailyMode}</option>
+        </select></label>
+        {mode === "daily" && <>
         <label>{t.fromDate}<input type="date" name="day" value={value("day")} onChange={e => changeWindow("day", e.currentTarget.value)}/></label>
         <label>{t.throughDate}<input type="date" name="through" value={value("through")} onChange={e => changeWindow("through", e.currentTarget.value)}/></label>
         <label>{t.hour}<select name="hour" value={value("hour")} onChange={e => changeWindow("hour", e.target.value)}>
           <option value="">{t.allHours}</option>
           {Array.from({length:24}, (_, i) => String(i).padStart(2, "0")).map(h => <option key={h} value={h}>{h}:00</option>)}
         </select></label>
-        {snapshot && <>
+        </>}
+        {mode === "height" &&
           <label>{t.snapshotHeight}<input name="height" inputMode="numeric" value={value("height")}
-            onChange={e => update({ height:e.target.value.replace(/\D/g, ""), at:"", day:"", through:"", hour:"", since:"", until:"" })}/></label>
-          {(["since", "until", "at"] as const).map(k => <label key={k}>
+            onChange={e => update({ height:e.target.value.replace(/\D/g, ""), at:"", day:"", through:"", hour:"", since:"", until:"" })}/></label>}
+          {(["since", "until", "at"] as const).filter(k => k === "at" ? mode === "at" : mode === "range").map(k => <label key={k}>
             {k === "since" ? t.snapshotFrom : k === "until" ? t.snapshotTo : t.before}
             <input type="datetime-local" name={k} step="1" value={value(k)}
               onChange={e => update({ day:"", through:"", hour:"", height:"", ...(k === "at" ? {since:"",until:""} : {at:""}), [k]:e.currentTarget.value })}/>
           </label>)}
-        </>}
         <button type="button" className="text-link" onClick={reset}>{t.clear}</button>
+        </div>
       </div>
       {snapshot && files.some(r => !r.snapshotTimeUtc) && <p className="notice">{t.legacyHint}</p>}
-      <div className="archive-bar"><h2>{snapshot ? t.snapshotListing : t.published}</h2><Link className="text-link" href={dictionary}>{t.docs}</Link></div>
       {!invalidRange && <CoverageReport files={files} t={t} query={query}/>}
-      {picked.length > 0 && <Selection t={t} files={picked} clear={() => setSelected(new Set())}/>}
+      {picked.length !== selected.size && <p className="notice warning" role="status">{t.selectionStale} <button className="text-link" onClick={() => save(new Map())}>{t.resetSelection}</button></p>}
+      {picked.length > 0 && <Selection t={t} files={picked} clear={() => save(new Map())}/>}
       {!matches.length ? <div className="catalog-state" role="status">
         {!files.length && (network || dataset) ? <>
           <h3>{t.guideUnavailable}</h3><p>{dataset ? t.unpublished : t.statusNone}</p>
@@ -268,14 +316,17 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
         </>}
       </div> : <>
         <div className="archive-count"><span role="status">{t.fileCount} {matches.length} · {size(matches.reduce((s, r) => s + r.bytes, 0))}</span>
-          <label><input type="checkbox" checked={all} onChange={() => select(matches, !all)}/>{t.selectAll}</label>
+          {user && eligible.length < matches.length && <span>{t.lockedCount} {matches.length - eligible.length}</span>}
+          {visible.length > 0 && matches.length > limit && <label><input type="checkbox" checked={visible.every(checked)}
+            onChange={() => select(visible, !visible.every(checked))}/>{t.selectShown} · {visible.length}</label>}
+          {eligible.length > 0 && <label><input type="checkbox" checked={all} onChange={() => select(eligible, !all)}/>{t.selectEligible} · {eligible.length}</label>}
         </div>
         <table className="file-table">
-          <thead><tr><th aria-label={t.selection}/><th>{snapshot ? t.snapshotHeight : t.dataset}</th>
+          <thead><tr><th scope="col"><span className="sr-only">{t.selection}</span></th><th>{snapshot ? t.snapshotHeight : t.dataset}</th>
             <th>{snapshot ? t.snapshotUtc : t.window}</th><th>{t.size}</th><th>{snapshot ? t.format : t.bounds}</th>
             <th>{t.openDetails}</th><th>{t.download}</th></tr></thead>
           {matches.slice(0,limit).map(r => <FileRow key={r.path} r={r} locale={locale} snapshot={snapshot}
-            t={t} checked={selected.has(r.path)} toggle={() => select([r], !selected.has(r.path))}/>)}
+            t={t} checked={checked(r)} toggle={() => select([r], !checked(r))}/>)}
         </table>
         {matches.length > limit && <button className="button secondary load-more" onClick={() => setLimit(limit+20)}>{t.more}</button>}
       </>}
