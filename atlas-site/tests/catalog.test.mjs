@@ -138,3 +138,20 @@ test("L4 replay includes the bridge hour across UTC midnight but excludes the en
     ["2026-12-31T23:00","2027-01-01T00:00","2027-01-01T01:00"]);
   assert.deepEqual(replayHours(a.snapshotTimeUtc,a.snapshotTimeUtc), []);
 });
+
+import { continuity } from "../lib/coverage.ts";
+test("coverage counts missing ZIPs separately from partial, empty and unrelated slots", () => {
+  const at = i => new Date(Date.UTC(2026,11,1,i)).toISOString().replace(".000Z","Z");
+  const hours = [0,2,3,4].map(i => timed("ethereum",at(i),at(i+1)));
+  hours[2].coverage = "partial";
+  hours[3].records = 0;
+  const [result, other] = continuity([...hours, timed("hypercore",at(1),at(2)), a]);
+  assert.equal(result.count,4);
+  assert.equal(result.expected,5);
+  assert.equal(result.partial,1);
+  assert.deepEqual(result.missing,["2026-12-01 01:00 – 2026-12-01 02:00 UTC"]);
+  assert.equal(other.expected,1);
+  assert.equal(continuity([a]).length,0);
+  assert.equal(continuity(hours,new URLSearchParams({hour:"01"}))[0].count,0);
+  assert.deepEqual(continuity([...hours,timed("ethereum",at(1),at(2))])[0].missing,[]);
+});

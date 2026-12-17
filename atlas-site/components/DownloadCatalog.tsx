@@ -8,6 +8,7 @@ import { AccessNotice, DownloadButton, useAccess } from "./Account";
 import { archiveBaseUrl } from "@/lib/archive";
 import { useCatalog, type Release } from "@/lib/useCatalog";
 import { recordTime, timeKey } from "@/lib/catalog";
+import { continuity, type Span } from "@/lib/coverage";
 import { filterFiles } from "@/lib/filter";
 import { basePath, labels, networkNames, type Labels, type Locale } from "@/lib/i18n";
 import datasets from "@/lib/datasets.json";
@@ -46,6 +47,26 @@ function CopyText({ label, value, t }: { label: string; value: () => string; t: 
   </div>;
 }
 
+function CoverageReport({files, t, query, windows, warnOnly}: {
+  files: Release[]; t: Labels; query?: Pick<URLSearchParams, "get">; windows?: Span[]; warnOnly?: boolean;
+}) {
+  const spans = continuity(files, query, windows).filter(s => !warnOnly || s.missing.length || s.partial);
+  if (!spans.length) return null;
+  return <div className="coverage-report">
+    <strong>{warnOnly ? t.selectedGaps : t.periodHealth}</strong>
+    {spans.map(s => <div key={s.network+s.dataset+s.scope}>
+      <span>{datasets.find(d => d.id === s.dataset)?.title} · {s.scope}　{t.present} {s.count}/{s.expected}</span>
+      {s.empty > 0 && <span> · {t.zeroHours} {s.empty}</span>}
+      {s.partial > 0 && <span className="warning"> · {t.partialHours} {s.partial}</span>}
+      {s.missing.length > 0 && <details className="warning" open={s.missing.length <= 3}>
+        <summary>{t.missingHours} {s.expected - s.count} · {s.missing[0]}</summary>
+        {s.missing.slice(1).map(v => <div key={v}>{v}</div>)}
+      </details>}
+    </div>)}
+    {!warnOnly && <small>{t.healthNote}</small>}
+  </div>;
+}
+
 export function Availability({ locale, dataset }: { locale: Locale; dataset: Dataset }) {
   const { releases, error } = useCatalog();
   const t = labels(locale);
@@ -60,6 +81,7 @@ export function Availability({ locale, dataset }: { locale: Locale; dataset: Dat
     {times.length > 0 && <p>{t.publishedSpan} · {displayTime(times[0])}{times[0] !== end && " – " + displayTime(end)} UTC</p>}
     {latest && <p>{t.recent} · {displayTime(latest)} UTC</p>}
     {gaps > 0 && <p className="warning">{t.statusGaps.replace("{count}", String(gaps))}</p>}
+    <CoverageReport files={files} t={t} warnOnly/>
     {times.length > 0 && <p>{t.coverageNote}</p>}
     {files.length > times.length && <p>{t.legacyHint}</p>}
   </div>;
@@ -111,6 +133,7 @@ function Selection({ files, t, clear }: { files: Release[]; t: Labels; clear: ()
   }
   return <div className="selection-bar">
     <strong>{t.selection} {files.length} · {size(files.reduce((sum,r) => sum + r.bytes, 0))}</strong>
+    <CoverageReport files={files} t={t} warnOnly/>
     {paid ? <>
       <button className="button secondary" onClick={exportList}>{t.citationList}</button>
       <CopyText t={t} label={t.copyUrls} value={() => files.map(absolute).join("\n")}/>
@@ -233,6 +256,7 @@ export function DownloadCatalog({ locale, fixed }: { locale: Locale; fixed?: Dat
       </div>
       {snapshot && files.some(r => !r.snapshotTimeUtc) && <p className="notice">{t.legacyHint}</p>}
       <div className="archive-bar"><h2>{snapshot ? t.snapshotListing : t.published}</h2><Link className="text-link" href={dictionary}>{t.docs}</Link></div>
+      {!invalidRange && <CoverageReport files={files} t={t} query={query}/>}
       {picked.length > 0 && <Selection t={t} files={picked} clear={() => setSelected(new Set())}/>}
       {!matches.length ? <div className="catalog-state" role="status">
         {!files.length && (network || dataset) ? <>

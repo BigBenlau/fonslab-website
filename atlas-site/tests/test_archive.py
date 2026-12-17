@@ -119,9 +119,12 @@ class ArchiveTests(unittest.TestCase):
 
     def test_separate_hourly_ethereum_zips(self):
         chain = {"chainId": 1, "firstBlock": 100, "lastBlock": 100, "finalizedHeight": 110, "finalizedHash": "0x"+"1"*64}
-        rows = {"blocks": {"number": "0x64", "timestamp": 1735689600, "transactions": ["0xff"]},
-                "transactions": {"blockNumber": 100, "hash": "0xff", "value": "0xffff"},
-                "receipts": {"blockNumber": "0x64", "transactionHash": "0xff", "logs": [{"data": "0x01"}]}}
+        block, tx = "0x"+"a"*64, "0x"+"b"*64
+        common = {"blockNumber": 100, "blockHash": block, "transactionIndex": "0x0"}
+        rows = {"blocks": {"number": "0x64", "hash": block, "parentHash": "0x"+"0"*64,
+                           "timestamp": 1735689600, "transactions": [tx]},
+                "transactions": dict(common, hash=tx, value="0xffff"),
+                "receipts": dict(common, transactionHash=tx, logs=[])}
         for dataset, row in rows.items():
             meta = descriptor(network="ethereum", dataset=dataset, scope="mainnet", chain=chain)
             source = self.root / (dataset + ".jsonl")
@@ -144,6 +147,61 @@ class ArchiveTests(unittest.TestCase):
                 archive.validate(dict(meta, **change))
         with self.assertRaisesRegex(ValueError, "高度"):
             archive.inspect_file(source, dict(meta, chain=dict(chain, firstBlock=101, lastBlock=101)))
+
+    def test_quality_gates_and_sibling_digests(self):
+        meta = archive.read_json(Path(__file__).parent / "fixtures" / "blocks.json")
+        meta.update(expectedRecords=1, startUtc="2026-12-01T00:00:00Z", endUtc="2026-12-01T01:00:00Z",
+                    chain=dict(meta["chain"], lastBlock=100))
+        source = self.root / "example.jsonl"
+        examples = {d["id"]: d["example"] for d in archive.DATASETS}
+        def write(*rows):
+            source.write_text("".join(json.dumps(r)+"\n" for r in rows))
+        for name in ("receipts", "blocks", "transactions", "logs"):
+            spec = dict(meta, dataset=name, kind="extracted" if name == "logs" else "native")
+            row = examples[name]
+            write(row)
+            self.assertIn("quality", archive.publish(self.store, source, spec))
+            if name in ("transactions", "receipts"):
+                write(row, row)
+                with self.assertRaises(ValueError):
+                    archive.inspect_file(source, dict(spec, expectedRecords=2))
+        write({"blockNumber":100})
+        with self.assertRaises(ValueError):
+            archive.inspect_file(source, spec)
+        write(dict(examples["logs"], data="0xff"))
+        with self.assertRaisesRegex(ValueError, "logsDigest"):
+            archive.publish(self.store, source, spec)
+        write(dict(examples["transactions"], hash="0x"+"5"*64))
+        with self.assertRaisesRegex(ValueError, "transactionsDigest"):
+            archive.publish(self.store, source, dict(meta, dataset="transactions"))
+
+    def test_parent_link_within_hour_and_across_midnight(self):
+        fixtures = Path(__file__).parent / "fixtures"
+        meta = archive.read_json(fixtures / "blocks.json")
+        rows = [json.loads(r) for r in (fixtures / "blocks.jsonl").read_text().splitlines()]
+        source = self.root / "blocks.jsonl"
+        rows[1]["parentHash"] = "0x"+"9"*64
+        source.write_text("\n".join(map(json.dumps, rows)))
+        with self.assertRaisesRegex(ValueError, "parentHash"):
+            archive.inspect_file(source, meta)
+        archive.publish(self.store, fixtures / "blocks.jsonl", meta)
+        source.write_text(json.dumps(dict(rows[0], number=99, timestamp=1735689599)))
+        previous = dict(meta, expectedRecords=1, startUtc="2024-12-31T23:00:00Z", endUtc=meta["startUtc"],
+                        chain=dict(meta["chain"],firstBlock=99,lastBlock=99))
+        with self.assertRaisesRegex(ValueError, "跨小時 parentHash"):
+            archive.publish(self.store, source, previous)
+
+    def test_wrong_market_for_all_three_feeds(self):
+        for d in archive.DATASETS:
+            if d["id"] not in archive.BLOCK_STREAMS:
+                continue
+            source = self.root / "batch.jsonl"
+            source.write_text(json.dumps(d["example"]))
+            block = d["example"]["block_number"]
+            meta = descriptor(dataset=d["id"], scope="perp-eth", startUtc="2026-12-01T09:00:00Z",
+                              endUtc="2026-12-01T10:00:00Z", blockRange={"firstBlock":block, "lastBlock":block})
+            with self.assertRaisesRegex(ValueError, "事件市場"):
+                archive.inspect_file(source, meta)
 
     def test_ethereum_hour_boundaries_and_distinct_packages(self):
         fixtures = Path(__file__).parent / "fixtures"
@@ -185,10 +243,10 @@ class ArchiveTests(unittest.TestCase):
         with patch.object(zipfile, "ZIP64_LIMIT", 128):
             info = archive.publish(self.store, source, descriptor())
             self.assertEqual(self.read_member(info), source.read_bytes())
-        second = descriptor(startUtc="2025-01-01T01:00:00Z", endUtc="2025-01-01T02:00:00Z")
+        second = descriptor(blockRange={"firstBlock": 102, "lastBlock": 102}, startUtc="2025-01-01T01:00:00Z", endUtc="2025-01-01T02:00:00Z")
         with self.assertRaisesRegex(ValueError, "block_time"):
             archive.inspect_file(source, second)
-        source.write_bytes(source.read_bytes().replace(b"T00:", b"T01:"))
+        source.write_bytes(source.read_bytes().replace(b"T00:", b"T01:").replace(b'"block_number": 101', b'"block_number": 102'))
         later = archive.publish(self.store, source, second)
         self.assertIn("T01Z", later["fileName"])
         self.assertEqual(len(self.catalog()), 2)
@@ -400,7 +458,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_concurrent_distinct_partitions(self):
         def add(scope):
-            return archive.publish(self.store, self.file, descriptor(scope=scope))
+            return archive.publish(self.store, self.file, descriptor(scope=scope, market="BTC"))
         with ThreadPoolExecutor(max_workers=5) as pool:
             results = list(pool.map(add, ("a", "b", "c", "d", "e")))
         self.assertEqual({r["path"] for r in self.catalog()}, {r["path"] for r in results})

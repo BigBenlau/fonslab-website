@@ -184,8 +184,8 @@
     "en": "Partitions"
   },
   "check": {
-    "zh": "發佈前核對",
-    "en": "Validation"
+    "zh": "研究核對方法",
+    "en": "Research checks"
   },
   "seeFiles": {
     "zh": "查看此資料集的檔案",
@@ -324,8 +324,8 @@
     "en": "Files"
   },
   "complete": {
-    "zh": "涵蓋完整",
-    "en": "Complete"
+    "zh": "此檔完整",
+    "en": "File complete"
   },
   "partial": {
     "zh": "含已知缺口",
@@ -1398,5 +1398,33 @@
   "privacy": {
     "zh": "Atlas 使用註冊電郵、帳號識別碼及申請紀錄來核實身份、聯絡和管理下載權限。",
     "en": "Atlas uses your email, account ID and request history to verify identity, contact you and manage downloads."
+  },
+  "selectedGaps": {
+    "zh": "時段不連續或部分涵蓋",
+    "en": "Missing or partial hours"
+  },
+  "periodHealth": {
+    "zh": "時段核對",
+    "en": "Hourly coverage"
+  },
+  "present": {
+    "zh": "已有檔案",
+    "en": "Files present"
+  },
+  "zeroHours": {
+    "zh": "零筆紀錄小時數",
+    "en": "Zero-record hours"
+  },
+  "partialHours": {
+    "zh": "檔內有缺口的小時數",
+    "en": "Partial hours"
+  },
+  "missingHours": {
+    "zh": "缺檔小時數",
+    "en": "Missing hours"
+  },
+  "healthNote": {
+    "zh": "按分區核對已知首末時段，包含零筆檔案。範圍以外的供應情況尚未確認。",
+    "en": "Each partition is checked between known boundaries, including zero-record files. Availability outside those boundaries is unconfirmed."
   }
 }

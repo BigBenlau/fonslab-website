@@ -69,9 +69,10 @@
       "number": "0x64",
       "timestamp": "0x6b0e0e00",
       "transactions": [
-        "0xabc…",
-        "0xdef…"
-      ]
+        "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "parentHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
     }
   },
   {
@@ -149,10 +150,11 @@
       }
     ],
     "example": {
-      "hash": "0xabc…",
+      "hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "blockNumber": "0x64",
       "transactionIndex": "0x0",
-      "value": "0x0"
+      "value": "0x0",
+      "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
   },
   {
@@ -222,12 +224,26 @@
       }
     ],
     "example": {
-      "transactionHash": "0xabc…",
+      "transactionHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "status": "0x1",
       "gasUsed": "0x5208",
-      "logs": [],
+      "logs": [
+        {
+          "transactionHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "logIndex": "0x0",
+          "address": "0x1111111111111111111111111111111111111111",
+          "topics": [
+            "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          ],
+          "blockNumber": "0x64",
+          "transactionIndex": "0x0",
+          "data": "0x",
+          "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
       "blockNumber": "0x64",
-      "transactionIndex": "0x0"
+      "transactionIndex": "0x0",
+      "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
   },
   {
@@ -297,15 +313,16 @@
       }
     ],
     "example": {
-      "transactionHash": "0xdef…",
+      "transactionHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "logIndex": "0x0",
-      "address": "0x123…",
+      "address": "0x1111111111111111111111111111111111111111",
       "topics": [
-        "0x789…"
+        "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
       ],
       "blockNumber": "0x64",
-      "transactionIndex": "0x1",
-      "data": "0x…"
+      "transactionIndex": "0x0",
+      "data": "0x",
+      "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
   },
   {

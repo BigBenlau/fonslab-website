@@ -15,6 +15,11 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+if __package__:
+    from .quality import EthereumChecks, check_market, compare_release
+else:  # python scripts/archive.py ...
+    from quality import EthereumChecks, check_market, compare_release
+
 
 DATASETS = json.loads((Path(__file__).resolve().parents[1] / "lib/datasets.json").read_text(encoding="utf-8"))
 SERIES = {(d["network"], d["id"]) for d in DATASETS}
@@ -55,11 +60,15 @@ def validate(meta):
     snapshot = meta.get("dataset") == "abci-state"
     required = BASE_FIELDS | ({"snapshotHeight", "snapshotTimeUtc"} if snapshot else {"startUtc", "endUtc"})
     require(required <= meta.keys(), "缺少分區欄位 " + ", ".join(sorted(required - meta.keys())))
-    optional = {"chain", "sampling", "expectedSha256", "blockRange"}
+    optional = {"market", "chain", "sampling", "expectedSha256", "blockRange"}
     require(not (meta.keys() - required - optional), "分區描述包含未定義欄位")
     require((meta["network"], meta["dataset"]) in SERIES | RETIRED, "資料集未收錄於字典")
     require(meta["kind"] in KINDS[meta["dataset"]], "來源類型與資料集不符")
     require(isinstance(meta["scope"], str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", meta["scope"]), "scope 須使用小寫英文、數字或連字號")
+    if "market" in meta:
+        require(meta["dataset"] in BLOCK_STREAMS and nonempty(meta["market"]), "market 只適用於事件分區")
+        if meta["scope"].startswith("perp-"):
+            require(meta["market"].lower() == meta["scope"][5:], "market 與 scope 不符")
     if snapshot:
         # Block height identifies an ABCI snapshot. The verified block time lets the
         # catalog group multiple distinct snapshots into the same UTC hour.
@@ -208,7 +217,7 @@ def check_partition(row, meta, index):
         require(instant.strftime("%Y-%m-%dT%H") == meta["startUtc"][:13], "block_time 超出 UTC 小時")
 
 
-def checked_lines(stream, meta):
+def checked_lines(stream, meta, checks=None):
     bounds = meta.get("blockRange")
     previous = bounds["firstBlock"] - 1 if bounds else None
     complete = meta["coverage"] == "complete"
@@ -220,8 +229,12 @@ def checked_lines(stream, meta):
         pair = meta["dataset"] == "fills" and isinstance(row, list) and len(row) == 2 and isinstance(row[0], str) and isinstance(row[1], dict)
         require(isinstance(row, dict) or pair, f"第 {index} 行須為紀錄物件或帳戶成交回報配對")
         check_partition(row, meta, index)
+        if checks:
+            checks.add(row)
         if bounds:
             previous = check_batch(row, meta["dataset"], bounds, previous, complete)
+            if meta["dataset"] in BLOCK_STREAMS:
+                check_market(row, meta)
         yield line
     if bounds and complete:
         require(previous == bounds["lastBlock"], "完整事件檔案未涵蓋最後區塊")
@@ -248,6 +261,7 @@ def make_zip(path, meta, target):
     member = name[:-4] + (".rmp" if snapshot else ".jsonl")
     payload_hash = hashlib.sha256()
     count = 0
+    checks = EthereumChecks(meta) if meta.get("chain") else None
     public = {k: v for k, v in meta.items() if k not in ("expectedRecords", "expectedSha256")}
     with path.open("rb") as raw, zipfile.ZipFile(target, "w", allowZip64=True) as output:
         header = raw.read(2)
@@ -262,7 +276,7 @@ def make_zip(path, meta, target):
             raw.seek(0)
         source = gzip.GzipFile(fileobj=raw, mode="rb") if compressed else raw
         with source, output.open(zip_member(member), "w", force_zip64=True) as dest:
-            chunks = iter(lambda: source.read(1024 * 1024), b"") if snapshot else checked_lines(source, meta)
+            chunks = iter(lambda: source.read(1024 * 1024), b"") if snapshot else checked_lines(source, meta, checks)
             for chunk in chunks:
                 payload_hash.update(chunk)
                 dest.write(chunk)
@@ -272,6 +286,11 @@ def make_zip(path, meta, target):
         require(records == meta["expectedRecords"], f"實際 {records} 筆，來源核對值為 {meta['expectedRecords']} 筆")
         if not compressed and "expectedSha256" in meta:
             require(payload_hash.hexdigest() == meta["expectedSha256"], "來源 SHA-256 與預期值不符")
+        # Report only checks performed on this file. A sibling dataset or a
+        # verified source checkpoint may not yet exist when the ZIP is written.
+        public["quality"] = checks.finish() if checks else {"checks": (
+            ["source-sha256"] if snapshot else ["block-time", "height-order"] +
+            (["market"] if meta["dataset"] in BLOCK_STREAMS and meta["scope"] != "mainnet" else []))}
         public.update(records=records, memberName=member, memberSha256=payload_hash.hexdigest(),
                       memberBytes=output.getinfo(member).file_size, compression="DEFLATE")
         # The inner manifest covers the member. The external one also covers the final ZIP.
@@ -368,6 +387,7 @@ def publish(store, path, meta):
                     require(not (entry["startUtc"] < info["endUtc"] and info["startUtc"] < entry["endUtc"]), "同一資料集與市場已有重疊時段")
                     others.append(entry)
 
+            compare_release(info, others)
             destination = published / info["path"]
             manifest = destination / "manifest.json"
             archive = destination / info["fileName"]
